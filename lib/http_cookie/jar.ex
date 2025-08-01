@@ -53,7 +53,7 @@ defmodule HttpCookie.Jar do
 
   @doc """
   Processes the response header list for the given request URL.
-  Parses set-cookie/set-cookie2 headers and stores valid cookies.
+  Parses set-cookie headers and stores valid cookies.
 
   Header names and values must be strings. For a `Req.Response`, get them with
   `Req.get_headers_list/1`.
@@ -75,7 +75,7 @@ defmodule HttpCookie.Jar do
 
     cookies =
       headers
-      |> Enum.filter(fn {k, _} -> k =~ ~r/^set-cookie2?$/i end)
+      |> Enum.filter(fn {k, _} -> k =~ ~r/^set-cookie$/i end)
       |> Enum.flat_map(fn {_, header} ->
         case HttpCookie.from_cookie_string(header, request_url, cookie_opts) do
           {:ok, cookie} -> [cookie]
