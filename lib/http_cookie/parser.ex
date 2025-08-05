@@ -9,6 +9,22 @@ defmodule HttpCookie.Parser do
   @spec latest_expiry_time() :: DateTime.t()
   def latest_expiry_time, do: ~U[9999-12-31T23:59:59Z]
 
+  # 5.5.  Cookie Lifetime Limits
+
+  #  	   When processing cookies with a specified lifetime, either with the
+  #  	   Expires or with the Max-Age attribute, the user agent MUST limit the
+  #  	   maximum age of the cookie.  The limit SHOULD NOT be greater than 400
+  #  	   days (34560000 seconds) in the future.  The RECOMMENDED limit is 400
+  #  	   days in the future, but the user agent MAY adjust the limit (see
+  #  	   Section 7.2).  Expires or Max-Age attributes that specify a lifetime
+  #  	   longer than the limit MUST be reduced to the limit.
+
+  @spec max_cookie_lifetime(opts :: keyword()) :: DateTime.t()
+  def max_cookie_lifetime(_opts) do
+    DateTime.utc_now()
+    |> DateTime.add(34_560_000, :second)
+  end
+
   # 5.2.  The Set-Cookie Header
   # [...]
   # A user agent MUST use an algorithm equivalent to the following
@@ -43,7 +59,7 @@ defmodule HttpCookie.Parser do
   #
   # 6.  The cookie-name is the name string, and the cookie-value is the
   #     value string.
-  def parse_cookie_string(str, request_url) do
+  def parse_cookie_string(str, request_url, opts) do
     case String.split(str, ";", parts: 2) do
       [name_value_pair] ->
         {name, value} = parse_key_value_pair(name_value_pair)
@@ -51,7 +67,7 @@ defmodule HttpCookie.Parser do
 
       [name_value_pair, unparsed_attributes] ->
         {name, value} = parse_key_value_pair(name_value_pair)
-        attributes = parse_attributes(unparsed_attributes, request_url)
+        attributes = parse_attributes(unparsed_attributes, request_url, opts)
         {name, value, attributes}
     end
   end
@@ -102,14 +118,14 @@ defmodule HttpCookie.Parser do
   #     attributes with unrecognized attribute-names are ignored.)
   #
   # 7.  Return to Step 1 of this algorithm.
-  defp parse_attributes(unparsed_attributes, request_url) do
+  defp parse_attributes(unparsed_attributes, request_url, opts) do
     unparsed_attributes
     |> String.split(";")
     |> Enum.map(&parse_key_value_pair/1)
     |> Enum.map(fn {name, val} ->
       name = String.downcase(name)
       # Step 4: without a "=" the attribute-value is empty
-      parse_attribute({name, val || ""}, request_url)
+      parse_attribute({name, val || ""}, request_url, opts)
     end)
     |> Enum.reject(&is_nil/1)
   end
@@ -135,12 +151,14 @@ defmodule HttpCookie.Parser do
   #
   #    Append an attribute to the cookie-attribute-list with an attribute-
   #    name of Expires and an attribute-value of expiry-time.
-  defp parse_attribute({"expires", val}, _request_url) do
+  defp parse_attribute({"expires", val}, _request_url, opts) do
     case DateParser.parse(val) do
       {:ok, dt} ->
+        max_cookie_lifetime = max_cookie_lifetime(opts)
+
         cond do
-          DateTime.after?(dt, latest_expiry_time()) ->
-            {"Expires", latest_expiry_time()}
+          DateTime.after?(dt, max_cookie_lifetime) ->
+            {"Expires", max_cookie_lifetime}
 
           DateTime.before?(dt, earliest_expiry_time()) ->
             {"Expires", earliest_expiry_time()}
@@ -176,22 +194,23 @@ defmodule HttpCookie.Parser do
   #
   # Integer.parse/1 raises when there are more than a million digits. The default
   # :max_cookie_size doesn't allow that many, a higher one does.
-  defp parse_attribute({"max-age", val}, _request_url) when byte_size(val) > 8_192, do: nil
+  defp parse_attribute({"max-age", val}, _request_url, _opts) when byte_size(val) > 8_192, do: nil
 
-  defp parse_attribute({"max-age", val}, _request_url) do
+  defp parse_attribute({"max-age", val}, _request_url, opts) do
     case Integer.parse(val) do
       {seconds, ""} when seconds <= 0 ->
         {"Max-Age", earliest_expiry_time()}
 
       {seconds, ""} when seconds > 0 ->
         now = DateTime.utc_now()
+        max_cookie_lifetime = max_cookie_lifetime(opts)
 
         # Compare before adding: on Elixir 1.17 to 1.19 DateTime.add/3 takes time
         # proportional to the resulting year, so a huge Max-Age would never finish
-        if seconds < DateTime.diff(latest_expiry_time(), now) do
+        if seconds < DateTime.diff(max_cookie_lifetime, now) do
           {"Max-Age", DateTime.add(now, seconds, :second)}
         else
-          {"Max-Age", latest_expiry_time()}
+          {"Max-Age", max_cookie_lifetime}
         end
 
       _ ->
@@ -221,9 +240,9 @@ defmodule HttpCookie.Parser do
   #
   #    Append an attribute to the cookie-attribute-list with an attribute-
   #    name of Domain and an attribute-value of cookie-domain.
-  defp parse_attribute({"domain", ""}, _request_url), do: nil
+  defp parse_attribute({"domain", ""}, _request_url, _opts), do: nil
 
-  defp parse_attribute({"domain", val}, _request_url) do
+  defp parse_attribute({"domain", val}, _request_url, _opts) do
     domain =
       case val do
         "." <> rest -> rest
@@ -252,14 +271,14 @@ defmodule HttpCookie.Parser do
   #
   # The default-path is only filled in when setting the cookie's path, so that
   # it isn't computed for every Path attribute.
-  defp parse_attribute({"path", val}, _request_url), do: {"Path", val}
+  defp parse_attribute({"path", val}, _request_url, _opts), do: {"Path", val}
 
   # 5.2.5.  The Secure Attribute
   #
   #    If the attribute-name case-insensitively matches the string "Secure",
   #    the user agent MUST append an attribute to the cookie-attribute-list
   #    with an attribute-name of Secure and an empty attribute-value.
-  defp parse_attribute({"secure", _val}, _request_url) do
+  defp parse_attribute({"secure", _val}, _request_url, _opts) do
     {"Secure", ""}
   end
 
@@ -269,12 +288,12 @@ defmodule HttpCookie.Parser do
   #    "HttpOnly", the user agent MUST append an attribute to the cookie-
   #    attribute-list with an attribute-name of HttpOnly and an empty
   #    attribute-value.
-  defp parse_attribute({"httponly", _val}, _request_url) do
+  defp parse_attribute({"httponly", _val}, _request_url, _opts) do
     {"HttpOnly", ""}
   end
 
   # attributes with unrecognized attribute-names are ignored
-  defp parse_attribute({_name, _val}, _request_url), do: nil
+  defp parse_attribute({_name, _val}, _request_url, _opts), do: nil
 
   # RFC 5234, appendix-B.1 defines whitespace (WSP) as
   # either a space (SP) or a horizontal tab (HTAB).
