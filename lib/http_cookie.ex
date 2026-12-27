@@ -141,6 +141,7 @@ defmodule HttpCookie do
   Checks if the cookie matches the provided request url.
 
   The check is done as specified in [RFC 6265](https://datatracker.ietf.org/doc/html/rfc6265#section-5.4).
+  As in RFC6265bis, cookies that aren't host-only don't match if their domain is a public suffix.
   """
   @spec matches_url?(cookie :: t(), request_url :: URI.t()) :: boolean()
   def matches_url?(cookie, %URI{} = request_url) do
@@ -203,12 +204,13 @@ defmodule HttpCookie do
     raise ArgumentError, "[#{pretty_module(__MODULE__)}] invalid option #{inspect(k)}"
   end
 
-  defp matches_domain?(%{domain: domain}, domain), do: true
-  defp matches_domain?(%{host_only?: true}, _domain), do: false
-
+  # RFC6265bis: the cookie's domain can't be a public suffix. It wasn't one when the
+  # cookie was created, but the list may have changed since then.
   defp matches_domain?(%{host_only?: false} = cookie, domain) do
-    URL.domain_match?(domain, cookie.domain)
+    URL.domain_match?(domain, cookie.domain) and not URL.public_suffix?(cookie.domain)
   end
+
+  defp matches_domain?(cookie, domain), do: cookie.domain == domain
 
   # RFC6265bis: if cookie-name is empty and cookie-value is empty, ignore the
   # cookie entirely.

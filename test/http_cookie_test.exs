@@ -427,6 +427,14 @@ defmodule HttpCookieTest do
       refute HttpCookie.matches_url?(cookie, URI.parse("https://subexample.com"))
     end
 
+    test "for cookie with a domain that became a public suffix" do
+      cookie = %{parse("foo=bar; Domain=example.com") | domain: "co.uk"}
+
+      refute HttpCookie.matches_url?(cookie, URI.parse("https://example.co.uk"))
+      refute HttpCookie.matches_url?(cookie, URI.parse("https://co.uk"))
+      assert HttpCookie.matches_url?(%{cookie | host_only?: true}, URI.parse("https://co.uk"))
+    end
+
     test "for secure cookie" do
       cookie = parse("foo=bar; Secure")
 
