@@ -3,6 +3,10 @@ defmodule HttpCookie do
   HTTP Cookie struct with parsing and related logic.
 
   Implemented according to [RFC6265](https://datatracker.ietf.org/doc/html/rfc6265)
+
+  The `SameSite` attribute is stored in `:same_site`, but doesn't affect which requests
+  a cookie is sent with. No website triggers the requests an HTTP client makes, so all of
+  them count as same-site.
   """
 
   import __MODULE__.Parser, only: [latest_expiry_time: 0]
@@ -23,7 +27,8 @@ defmodule HttpCookie do
     :persistent?,
     :host_only?,
     :secure_only?,
-    :http_only?
+    :http_only?,
+    :same_site
   ]
 
   @type t :: %__MODULE__{
@@ -37,7 +42,8 @@ defmodule HttpCookie do
           persistent?: boolean(),
           host_only?: boolean(),
           secure_only?: boolean(),
-          http_only?: boolean()
+          http_only?: boolean(),
+          same_site: :default | :none | :lax | :strict
         }
 
   @doc """
@@ -72,6 +78,8 @@ defmodule HttpCookie do
          {:ok, cookie} <- set_path(cookie, attributes, request_url),
          cookie = set_secure_only(cookie, attributes),
          :ok <- check_secure_origin(cookie, request_url),
+         cookie = set_same_site(cookie, attributes),
+         :ok <- check_same_site(cookie),
          :ok <- check_prefix(cookie, attributes) do
       {:ok, set_http_only(cookie, attributes)}
     end
@@ -378,6 +386,21 @@ defmodule HttpCookie do
       do: {:error, :cookie_secure_from_insecure_origin},
       else: :ok
   end
+
+  # RFC6265bis: if the cookie-attribute-list contains an attribute with an
+  # attribute-name of "SameSite", set the cookie's same-site-flag to the
+  # attribute-value of the last one. Otherwise, set it to "Default".
+  defp set_same_site(cookie, attributes) do
+    case List.keyfind(attributes, "SameSite", 0) do
+      {"SameSite", same_site} -> %{cookie | same_site: same_site}
+      nil -> %{cookie | same_site: :default}
+    end
+  end
+
+  # RFC6265bis: if the cookie's same-site-flag is "None", ignore the cookie
+  # entirely unless the cookie's secure-only-flag is true.
+  defp check_same_site(%{same_site: :none, secure_only?: false}), do: {:error, :cookie_same_site_none_without_secure}
+  defp check_same_site(_cookie), do: :ok
 
   # RFC6265bis: "__Secure-" cookies must be Secure and set from a secure origin,
   # "__Host-" cookies additionally must be host-only and have Path=/.

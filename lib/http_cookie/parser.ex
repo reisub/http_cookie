@@ -287,6 +287,37 @@ defmodule HttpCookie.Parser do
     {"HttpOnly", ""}
   end
 
+  # RFC6265bis, 5.6.7.  The SameSite Attribute
+  #
+  #    If the attribute-name case-insensitively matches the string
+  #    "SameSite", the user agent MUST process the cookie-av as follows:
+  #
+  #    1.  Let enforcement be "Default".
+  #
+  #    2.  If cookie-av's attribute-value is a case-insensitive match for
+  #        "None", set enforcement to "None".
+  #
+  #    3.  If cookie-av's attribute-value is a case-insensitive match for
+  #        "Strict", set enforcement to "Strict".
+  #
+  #    4.  If cookie-av's attribute-value is a case-insensitive match for
+  #        "Lax", set enforcement to "Lax".
+  #
+  #    5.  Append an attribute to the cookie-attribute-list with an
+  #        attribute-name of "SameSite" and an attribute-value of
+  #        enforcement.
+  defp parse_attribute({"samesite", val}, _request_url, _opts) do
+    enforcement =
+      case String.downcase(val) do
+        "none" -> :none
+        "strict" -> :strict
+        "lax" -> :lax
+        _ -> :default
+      end
+
+    {"SameSite", enforcement}
+  end
+
   # attributes with unrecognized attribute-names are ignored
   defp parse_attribute({_name, _val}, _request_url, _opts), do: nil
 

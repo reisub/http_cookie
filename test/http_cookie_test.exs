@@ -213,6 +213,26 @@ defmodule HttpCookieTest do
       assert %{http_only?: false} = parse("foo=bar")
     end
 
+    test "sets same_site" do
+      for {attributes, same_site} <- [
+            {"", :default},
+            {"; SameSite", :default},
+            {"; SameSite=whatever", :default},
+            {"; SameSite=Lax", :lax},
+            {"; samesite=STRICT", :strict},
+            {"; SameSite=None; Secure", :none},
+            {"; SameSite=Strict; SameSite=Lax", :lax},
+            {"; SameSite=None; SameSite=whatever", :default}
+          ] do
+        assert %{same_site: ^same_site} = parse("foo=bar" <> attributes)
+      end
+    end
+
+    test "rejects SameSite=None cookies that aren't Secure" do
+      assert {:error, :cookie_same_site_none_without_secure} =
+               HttpCookie.from_cookie_string("foo=bar; SameSite=None", URI.parse("https://example.com"))
+    end
+
     test "rejects 'supercookies'" do
       url = URI.parse("https://example.co.uk")
 
