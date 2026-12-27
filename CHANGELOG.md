@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.2] - 2026-12-27
+
+### Security
+
+- `Expires` attributes without a year (e.g. `a=b; Expires=1 Jan 10:10:10`) are now ignored instead of crashing the caller or `HttpCookie.Jar.Server`
+- a cookie set on a URL with a path over about 32 KB no longer makes later requests to the same host, or to other subdomains if it has a `Domain` attribute, crash the caller or `HttpCookie.Jar.Server`
+- thousands of consecutive spaces or tabs in a `Set-Cookie` header no longer crash the caller or `HttpCookie.Jar.Server` on Elixir 1.20, or waste CPU time on older versions
+- compare domains and paths without regexes, which could keep the caller or `HttpCookie.Jar.Server` busy for seconds when an insecure response set many cookies with a full jar
+
+### Changed
+
+- require `public_sufx` 0.9, which comes with a newer public suffix list
+
 ## [0.13.1] - 2026-12-27
 
 ### Security

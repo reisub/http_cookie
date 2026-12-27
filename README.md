@@ -16,7 +16,7 @@ The package can be installed by adding `http_cookie` to your list of dependencie
 ```elixir
 def deps do
   [
-    {:http_cookie, "~> 0.13.1"}
+    {:http_cookie, "~> 0.13.2"}
   ]
 end
 ```
