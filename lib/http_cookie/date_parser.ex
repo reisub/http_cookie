@@ -1,5 +1,5 @@
 # Generated from lib/http_cookie/date_parser.ex.exs, do not edit.
-# Generated at 2025-04-10 20:55:30Z.
+# Generated at 2026-12-27 19:28:06Z.
 
 defmodule HttpCookie.DateParser do
   @moduledoc false
@@ -410,12 +410,20 @@ defmodule HttpCookie.DateParser do
     day_of_month__9(rest, acc ++ previous_acc, stack, context, line, offset)
   end
 
-  defp day_of_month__9(rest, user_acc, [acc | stack], context, line, offset) do
-    _ = user_acc
-    day_of_month__16(rest, [] ++ acc, stack, context, line, offset)
+  defp day_of_month__9(<<""::binary>>, acc, stack, context, comb__line, comb__offset) do
+    day_of_month__16("", acc, stack, context, comb__line, comb__offset)
   end
 
-  defp day_of_month__16(rest, acc, _stack, context, line, offset) do
+  defp day_of_month__9(rest, _acc, _stack, context, line, offset) do
+    {:error, "expected end of string", rest, context, line, offset}
+  end
+
+  defp day_of_month__16(rest, user_acc, [acc | stack], context, line, offset) do
+    _ = user_acc
+    day_of_month__17(rest, [] ++ acc, stack, context, line, offset)
+  end
+
+  defp day_of_month__17(rest, acc, _stack, context, line, offset) do
     {:ok, acc, rest, context, line, offset}
   end
 
@@ -568,12 +576,20 @@ defmodule HttpCookie.DateParser do
     year__9(rest, acc ++ previous_acc, stack, context, line, offset)
   end
 
-  defp year__9(rest, user_acc, [acc | stack], context, line, offset) do
-    _ = user_acc
-    year__16(rest, [] ++ acc, stack, context, line, offset)
+  defp year__9(<<""::binary>>, acc, stack, context, comb__line, comb__offset) do
+    year__16("", acc, stack, context, comb__line, comb__offset)
   end
 
-  defp year__16(rest, acc, _stack, context, line, offset) do
+  defp year__9(rest, _acc, _stack, context, line, offset) do
+    {:error, "expected end of string", rest, context, line, offset}
+  end
+
+  defp year__16(rest, user_acc, [acc | stack], context, line, offset) do
+    _ = user_acc
+    year__17(rest, [] ++ acc, stack, context, line, offset)
+  end
+
+  defp year__17(rest, acc, _stack, context, line, offset) do
     {:ok, acc, rest, context, line, offset}
   end
 
@@ -845,12 +861,20 @@ defmodule HttpCookie.DateParser do
     time__25(rest, acc ++ previous_acc, stack, context, line, offset)
   end
 
-  defp time__25(rest, user_acc, [acc | stack], context, line, offset) do
-    _ = user_acc
-    time__32(rest, [] ++ acc, stack, context, line, offset)
+  defp time__25(<<""::binary>>, acc, stack, context, comb__line, comb__offset) do
+    time__32("", acc, stack, context, comb__line, comb__offset)
   end
 
-  defp time__32(rest, acc, _stack, context, line, offset) do
+  defp time__25(rest, _acc, _stack, context, line, offset) do
+    {:error, "expected end of string", rest, context, line, offset}
+  end
+
+  defp time__32(rest, user_acc, [acc | stack], context, line, offset) do
+    _ = user_acc
+    time__33(rest, [] ++ acc, stack, context, line, offset)
+  end
+
+  defp time__33(rest, acc, _stack, context, line, offset) do
     {:ok, acc, rest, context, line, offset}
   end
 

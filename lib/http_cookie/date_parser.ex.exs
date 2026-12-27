@@ -191,7 +191,8 @@ defmodule HttpCookie.DateParser do
   time_field = integer(min: 1, max: 2)
 
   # https://www.rfc-editor.org/errata/eid4148
-  end_time = non_digit |> concat(repeat(octet)) |> optional()
+  # The whole token has to match, or extra digits would be dropped
+  end_time = non_digit |> concat(repeat(octet)) |> optional() |> eos()
 
   # hms-time = time-field ":" time-field ":" time-field
   hms_time =
