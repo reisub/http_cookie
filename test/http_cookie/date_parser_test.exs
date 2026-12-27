@@ -53,13 +53,13 @@ defmodule HttpCookie.DateParserTest do
     @output output
 
     @moduletag :capture_log
-    test "parses #{input} to #{inspect(output)}" do
-      result = DateParser.parse(@input)
-
-      if @output == nil do
-        assert {:error, _} = result
-      else
-        assert {:ok, @output} = result
+    if output == nil do
+      test "parses #{input} to nil" do
+        assert {:error, _} = DateParser.parse(@input)
+      end
+    else
+      test "parses #{input} to #{inspect(output)}" do
+        assert {:ok, @output} = DateParser.parse(@input)
       end
     end
   end
