@@ -293,10 +293,13 @@ defmodule HttpCookie.Jar do
   #
   # 1.  Expired cookies.
   #
-  # 2.  Cookies that share a domain field with more than a predetermined
+  # 2.  RFC6265bis: Cookies whose secure-only-flag is false, and which share
+  #     a domain field with more than a predetermined number of other cookies.
+  #
+  # 3.  Cookies that share a domain field with more than a predetermined
   #     number of other cookies.
   #
-  # 3.  All cookies.
+  # 4.  All cookies.
   #
   # If two cookies have the same removal priority, the user agent MUST
   # evict the cookie with the earliest last-access date first.
@@ -318,6 +321,8 @@ defmodule HttpCookie.Jar do
           updated =
             domain_cookies
             |> Enum.sort_by(fn {_k, c} -> c.last_access_time end, {:desc, DateTime})
+            # sorting is stable, so this only moves Secure cookies to the front
+            |> Enum.sort_by(fn {_k, c} -> !c.secure_only? end)
             |> Enum.take(limit)
 
           {domain, %{count: limit, cookies: Map.new(updated)}}

@@ -259,6 +259,24 @@ defmodule HttpCookie.JarTest do
       assert_domain_cookie_count(jar, "example.com", 2)
     end
 
+    test "per-domain limit evicts cookies that aren't Secure first, then the least recently used", ctx do
+      put = fn jar, header -> Jar.put_cookies_from_headers(jar, ctx.url, [{"set-cookie", header}]) end
+      jar = %{ctx.jar | opts: [max_cookies_per_domain: 2]}
+
+      jar = jar |> put.("a=1; Secure") |> put.("b=1") |> put.("c=1")
+      assert {:ok, "a=1; c=1", _} = Jar.get_cookie_header_value(jar, ctx.url)
+
+      # this request only sends a, so a was used after d
+      jar = put.(jar, "d=1; Secure; Path=/d")
+      assert {:ok, "a=1", jar} = Jar.get_cookie_header_value(jar, ctx.url)
+
+      jar = put.(jar, "e=1; Secure")
+      assert {:ok, "a=1; e=1", _} = Jar.get_cookie_header_value(jar, ctx.url)
+
+      jar = put.(jar, "f=1")
+      assert {:ok, "a=1; e=1", _} = Jar.get_cookie_header_value(jar, ctx.url)
+    end
+
     @tag :slow
     test "respects limit for cookies", ctx do
       headers = [
