@@ -196,6 +196,9 @@ defmodule HttpCookie.Parser do
   # :max_cookie_size doesn't allow that many, a higher one does.
   defp parse_attribute({"max-age", val}, _request_url, _opts) when byte_size(val) > 8_192, do: nil
 
+  # Integer.parse/1 accepts a leading "+", the RFC doesn't
+  defp parse_attribute({"max-age", "+" <> _}, _request_url, _opts), do: nil
+
   defp parse_attribute({"max-age", val}, _request_url, opts) do
     case Integer.parse(val) do
       {seconds, ""} when seconds <= 0 ->

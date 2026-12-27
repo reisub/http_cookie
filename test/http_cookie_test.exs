@@ -45,6 +45,12 @@ defmodule HttpCookieTest do
                HttpCookie.from_cookie_string(str, URI.parse("https://example.com"), max_cookie_size: :infinity)
     end
 
+    test "ignores invalid Max-Age values" do
+      for max_age <- ["+60", "+0", "--1", "-", "1.5", "60s", "abc"] do
+        assert %{persistent?: false} = parse("foo=bar; Max-Age=#{max_age}")
+      end
+    end
+
     test "treats attributes without a value as empty" do
       latest_expiry_time = latest_expiry_time()
 
