@@ -173,6 +173,11 @@ defmodule HttpCookie.Parser do
   #
   #    Append an attribute to the cookie-attribute-list with an attribute-
   #    name of Max-Age and an attribute-value of expiry-time.
+  #
+  # Integer.parse/1 raises when there are more than a million digits. The default
+  # :max_cookie_size doesn't allow that many, a higher one does.
+  defp parse_attribute({"max-age", val}, _request_url) when byte_size(val) > 8_192, do: nil
+
   defp parse_attribute({"max-age", val}, _request_url) do
     case Integer.parse(val) do
       {seconds, ""} when seconds <= 0 ->

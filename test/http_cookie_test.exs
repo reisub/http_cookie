@@ -38,6 +38,13 @@ defmodule HttpCookieTest do
       end
     end
 
+    test "ignores a Max-Age that's too long to be converted" do
+      str = "foo=bar; Max-Age=" <> String.duplicate("9", 2_000_000)
+
+      assert {:ok, %{persistent?: false}} =
+               HttpCookie.from_cookie_string(str, URI.parse("https://example.com"), max_cookie_size: :infinity)
+    end
+
     test "treats attributes without a value as empty" do
       latest_expiry_time = latest_expiry_time()
 
