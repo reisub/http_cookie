@@ -4,6 +4,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.3] - 2026-12-28
+
+### Security
+
+- a `Domain` attribute with an emoji or a character like `©` followed by invalid UTF-8 no longer crashes the caller or `HttpCookie.Jar.Server`
+- many small cookies set on a long URL, or a cookie with many empty `Path` attributes, no longer keep the caller or `HttpCookie.Jar.Server` busy for seconds
+- an insecure response that sets many cookies no longer keeps the caller or `HttpCookie.Jar.Server` busy for up to a minute when the jar has thousands of `Secure` cookies
+- cookies without a `Path` attribute are rejected with `:cookie_path_exceeds_max_size` if the path taken from the request URL is longer than 1024 bytes. Such cookies made every later response slow, for all sites
+- request hosts longer than 1024 bytes are rejected, DNS names have at most 253 characters. Very long hosts could take seconds or hundreds of MB of memory
+- with a raised `:max_cookie_size`, a `Max-Age` with more than a million digits no longer crashes the caller or `HttpCookie.Jar.Server`. Values longer than 8192 bytes are ignored
+- a request URL with a path segment of about 10 MB no longer crashes the caller or `HttpCookie.Jar.Server` on Elixir 1.20, or gives cookies a wrong path on older versions
+
+### Changed
+
+- `HttpCookie.ReqPlugin` keeps cookies with non-ASCII characters in the jar, but no longer sends them. Req's default HTTP client refuses to send them over HTTP/1, so a cookie like `user=José` made every later request to the same site fail
+- require `public_sufx` 0.10, which no longer raises on some invalid UTF-8
+
+### Fixed
+
+- cookies no longer keep the whole request URL in memory
+- `HttpCookie.ReqPlugin` works with Req's `legacy_headers_as_lists` option
+- the `HttpCookie.TeslaMiddleware` example and the typespecs of `HttpCookie.Jar.Server` match what the functions return, and headers are specified as a list of string tuples
+
 ## [0.13.2] - 2026-12-27
 
 ### Security

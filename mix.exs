@@ -1,7 +1,7 @@
 defmodule HttpCookie.MixProject do
   use Mix.Project
 
-  @version "0.13.2"
+  @version "0.13.3"
   @source_url "https://github.com/reisub/http_cookie"
 
   def project do
