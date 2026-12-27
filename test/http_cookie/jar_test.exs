@@ -498,6 +498,7 @@ defmodule HttpCookie.JarTest do
   #
   # These also have RFC6265bis's expectation instead of the original RFC6265 one:
   # - OPTIONAL_DOMAIN0042: an empty Domain attribute overrides an earlier one
+  # - CHROMIUM0020, also disabled upstream: it's ignored, because its value is over 4096 bytes
   # - every case that sets a cookie without a name (`foo` or `=foo`): it's stored, and
   #   sent as `foo`
   describe "IETF" do

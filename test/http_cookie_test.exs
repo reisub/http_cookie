@@ -30,7 +30,7 @@ defmodule HttpCookieTest do
     # Without the limit, 25 or more digits never finish on Elixir 1.17 to 1.19
     @tag timeout: 5_000
     test "limits Max-Age to 400 days" do
-      for max_age <- ["34560001" | Enum.map([12, 25, 1_000, 8_000], &String.duplicate("9", &1))] do
+      for max_age <- ["34560001" | Enum.map([12, 25, 1_024], &String.duplicate("9", &1))] do
         assert %{expiry_time: expiry_time, persistent?: true} =
                  parse("foo=bar; Max-Age=#{max_age}")
 
@@ -201,9 +201,11 @@ defmodule HttpCookieTest do
       assert :binary.referenced_byte_size(value) == 100
     end
 
-    test "parses long runs of whitespace" do
-      value = "x" <> String.duplicate(" ", 8_000) <> "x"
-      assert %{value: ^value} = parse("a=" <> value)
+    test "handles long runs of whitespace" do
+      str = "a=x" <> String.duplicate(" ", 8_000) <> "x"
+
+      assert {:error, :cookie_exceeds_max_size} =
+               HttpCookie.from_cookie_string(str, URI.parse("https://example.com"))
     end
 
     test "sets http_only? flag" do
@@ -313,6 +315,37 @@ defmodule HttpCookieTest do
                  url,
                  max_cookie_size: 99
                )
+    end
+
+    test "limits the name and the value to 4096 bytes together" do
+      url = URI.parse("https://example.com")
+      x = &String.duplicate("x", &1)
+
+      for str <- ["a=" <> x.(4095), x.(4096) <> "=", x.(4096), "a=  " <> x.(4095) <> "  ; Path=/"] do
+        assert {:ok, _} = HttpCookie.from_cookie_string(str, url)
+      end
+
+      # "é" takes two bytes
+      for str <- ["a=" <> x.(4096), x.(4096) <> "=a", x.(4097), "=" <> x.(4097), "a=" <> String.duplicate("é", 2048)] do
+        assert {:error, :cookie_exceeds_max_size} =
+                 HttpCookie.from_cookie_string(str, url, max_cookie_size: :infinity)
+      end
+    end
+
+    test "ignores attributes with a value over 1024 bytes" do
+      longest_path = "/" <> String.duplicate("x", 1023)
+
+      assert %{path: ^longest_path} = parse("foo=bar; Path=#{longest_path}")
+      assert %{path: "/"} = parse("foo=bar; Path=#{longest_path}x")
+      assert %{path: "/a"} = parse("foo=bar; Path=/a; Path=#{longest_path}x")
+      assert %{path: "/"} = parse("foo=bar; Path=/#{String.duplicate("é", 512)}")
+      assert %{secure_only?: false} = parse("foo=bar; Secure=#{String.duplicate("x", 1025)}")
+
+      assert %{domain: "example.com", host_only?: true} =
+               parse("foo=bar; Domain=#{String.duplicate("x", 1021)}.com")
+
+      assert %{persistent?: true} = parse("foo=bar; Max-Age=#{String.duplicate("9", 1024)}")
+      assert %{persistent?: false} = parse("foo=bar; Max-Age=#{String.duplicate("9", 1025)}")
     end
 
     test "enforces max cookie lifetime" do

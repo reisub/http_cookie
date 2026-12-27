@@ -70,16 +70,16 @@ defmodule HttpCookie.PerformanceTest do
         "expired" => "lang=en; max-age=0",
         "supercookie" => "lang=en; Domain=co.uk",
         "big" => "lang=en; Expires=Sun, 06 Nov 2034 08:49:37 GMT; Domain=example.com ; Path=/; Secure; HttpOnly",
-        # the longest Domain attribute within the default max_cookie_size,
+        # the longest Domain attribute that isn't ignored,
         # public suffix matching used to take quadratic time on it
-        "long_domain" => "a=b; Domain=" <> String.duplicate("a.", 4_000) <> "com"
+        "long_domain" => "a=b; Domain=" <> String.duplicate("a.", 510) <> "com"
       },
       %{
         "minimal" => 245,
         "expired" => 350,
         "supercookie" => 490,
         "big" => 1_830,
-        "long_domain" => 41_100
+        "long_domain" => 15_500
       }
     )
 

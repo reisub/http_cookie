@@ -127,6 +127,9 @@ defmodule HttpCookie.Parser do
         [name, val] -> {String.downcase(name), val}
       end
     end)
+    # RFC6265bis: if the attribute-value is longer than 1024 octets, ignore the
+    # cookie-av string.
+    |> Enum.reject(fn {_name, val} -> byte_size(val) > 1024 end)
     |> Enum.map(&parse_attribute(&1, request_url, opts))
     |> Enum.reject(&is_nil/1)
   end
@@ -192,11 +195,6 @@ defmodule HttpCookie.Parser do
   #
   #    Append an attribute to the cookie-attribute-list with an attribute-
   #    name of Max-Age and an attribute-value of expiry-time.
-  #
-  # Integer.parse/1 raises when there are more than a million digits. The default
-  # :max_cookie_size doesn't allow that many, a higher one does.
-  defp parse_attribute({"max-age", val}, _request_url, _opts) when byte_size(val) > 8_192, do: nil
-
   # Integer.parse/1 accepts a leading "+", the RFC doesn't
   defp parse_attribute({"max-age", "+" <> _}, _request_url, _opts), do: nil
 

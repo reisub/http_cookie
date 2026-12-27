@@ -45,7 +45,8 @@ defmodule HttpCookie do
 
   ## Options
 
-  - `:max_cookie_size` - maximum size of cookie string in bytes, positive integer or :infinity, default: 8_192
+  - `:max_cookie_size` - maximum size of cookie string in bytes, positive integer or :infinity, default: 8_192.
+    The name and the value are always limited to 4096 bytes together.
 
   A cookie without a `Path` attribute gets its path from the request URL. If that path is longer
   than 1024 bytes, the cookie is rejected.
@@ -204,6 +205,10 @@ defmodule HttpCookie do
   # RFC6265bis: if cookie-name is empty and cookie-value is empty, ignore the
   # cookie entirely.
   defp new_cookie("", ""), do: {:error, :cookie_missing_name_and_value}
+
+  # RFC6265bis: if the sum of the lengths of cookie-name and cookie-value is
+  # more than 4096 octets, ignore the cookie entirely.
+  defp new_cookie(name, value) when byte_size(name) + byte_size(value) > 4096, do: {:error, :cookie_exceeds_max_size}
 
   # 2.   Create a new cookie with name cookie-name, value cookie-value.
   #      Set the creation-time and the last-access-time to the current
