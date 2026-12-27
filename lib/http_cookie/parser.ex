@@ -222,29 +222,20 @@ defmodule HttpCookie.Parser do
     end
   end
 
-  # 5.2.3.  The Domain Attribute
+  # RFC6265bis, 5.6.3.  The Domain Attribute
   #
   #    If the attribute-name case-insensitively matches the string "Domain",
   #    the user agent MUST process the cookie-av as follows.
   #
-  #    If the attribute-value is empty, the behavior is undefined.  However,
-  #    the user agent SHOULD ignore the cookie-av entirely.
+  #    1.  Let cookie-domain be the attribute-value.
   #
-  #    If the first character of the attribute-value string is %x2E ("."):
+  #    2.  If cookie-domain starts with %x2E ("."), let cookie-domain be
+  #        cookie-domain without its leading %x2E (".").
   #
-  #       Let cookie-domain be the attribute-value without the leading %x2E
-  #       (".") character.
+  #    3.  Convert the cookie-domain to lower case.
   #
-  #    Otherwise:
-  #
-  #       Let cookie-domain be the entire attribute-value.
-  #
-  #    Convert the cookie-domain to lower case.
-  #
-  #    Append an attribute to the cookie-attribute-list with an attribute-
-  #    name of Domain and an attribute-value of cookie-domain.
-  defp parse_attribute({"domain", ""}, _request_url, _opts), do: nil
-
+  #    4.  Append an attribute to the cookie-attribute-list with an
+  #        attribute-name of Domain and an attribute-value of cookie-domain.
   defp parse_attribute({"domain", val}, _request_url, _opts) do
     domain =
       case val do

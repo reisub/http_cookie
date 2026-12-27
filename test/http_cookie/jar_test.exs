@@ -495,6 +495,9 @@ defmodule HttpCookie.JarTest do
   # behavior of truncating the cookie at a NUL or CR. They're enabled here with RFC6265bis's
   # expectation instead: a set-cookie-string containing control characters (other than
   # HTAB) is ignored entirely.
+  #
+  # These also have RFC6265bis's expectation instead of the original RFC6265 one:
+  # - OPTIONAL_DOMAIN0042: an empty Domain attribute overrides an earlier one
   describe "IETF" do
     test_cases =
       __ENV__.file

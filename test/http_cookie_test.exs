@@ -79,6 +79,18 @@ defmodule HttpCookieTest do
              } = parse("foo=bar", url)
     end
 
+    test "uses the last Domain attribute, even if it's empty" do
+      url = "https://sub.example.com"
+
+      for domain <- ["", "."] do
+        assert %{domain: "sub.example.com", host_only?: true} =
+                 parse("foo=bar; Domain=example.com; Domain=#{domain}", url)
+
+        assert %{domain: "example.com", host_only?: false} =
+                 parse("foo=bar; Domain=#{domain}; Domain=example.com", url)
+      end
+    end
+
     test "rejects non-ASCII domains" do
       # the second one contains a Kelvin sign, which lower-cases to "k"
       for {domain, url} <- [{"bücher.de", "https://bücher.de"}, {"boo\u212A.com", "https://book.com"}] do
@@ -129,6 +141,7 @@ defmodule HttpCookieTest do
     test "enforces __Secure- and __Host- prefixes" do
       for {str, url} <- [
             {"__Secure-a=1", "https://example.com"},
+            {"__sEcUrE-a=1", "https://example.com"},
             {"__Secure-a=1; Secure", "http://example.com"},
             {"__Host-a=1; Path=/", "https://example.com"},
             {"__Host-a=1; Secure", "https://example.com"},
@@ -141,6 +154,7 @@ defmodule HttpCookieTest do
 
       assert %{name: "__Secure-a"} = parse("__Secure-a=1; Secure")
       assert %{name: "__Host-a", host_only?: true} = parse("__Host-a=1; Secure; Path=/")
+      assert %{name: "__Host-a", host_only?: true} = parse("__Host-a=1; Secure; Path=/; Domain=")
     end
 
     test "rejects control characters" do

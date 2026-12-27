@@ -1734,7 +1734,9 @@
       "foo=bar; domain=foo.example.org; domain="
     ],
     "sent-to": "http://home.example.org:8888/cookie-parser-result?optional-domain0042",
-    "sent": []
+    "sent": [
+      { "name": "foo", "value": "bar" }
+    ]
   },
   {
     "test": "0019",

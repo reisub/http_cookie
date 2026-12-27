@@ -373,15 +373,14 @@ defmodule HttpCookie do
   end
 
   # RFC6265bis: "__Secure-" cookies must be Secure and set from a secure origin,
-  # "__Host-" cookies additionally must have no Domain attribute and Path=/.
+  # "__Host-" cookies additionally must be host-only and have Path=/.
   # check_secure_origin/2 runs first and already rejects Secure cookies from
   # insecure origins, so the Secure flag is all that's left to check here.
   defp check_prefix(%{name: "__" <> _, secure_only?: secure?} = cookie, attributes) do
     name = String.downcase(cookie.name)
 
     host_ok? =
-      secure? and List.keyfind(attributes, "Domain", 0) == nil and
-        cookie.path == "/" and List.keymember?(attributes, "Path", 0)
+      secure? and cookie.host_only? and cookie.path == "/" and List.keymember?(attributes, "Path", 0)
 
     cond do
       String.starts_with?(name, "__secure-") and not secure? -> {:error, :cookie_invalid_prefix}
