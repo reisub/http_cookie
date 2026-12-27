@@ -79,6 +79,14 @@ defmodule HttpCookieTest do
              } = parse("foo=bar", url)
     end
 
+    test "rejects non-ASCII domains" do
+      # the second one contains a Kelvin sign, which lower-cases to "k"
+      for {domain, url} <- [{"bücher.de", "https://bücher.de"}, {"boo\u212A.com", "https://book.com"}] do
+        assert {:error, :cookie_domain_mismatch} =
+                 HttpCookie.from_cookie_string("foo=bar; Domain=#{domain}", URI.parse(url))
+      end
+    end
+
     test "sets path" do
       assert %{
                path: "/some/path/"

@@ -252,7 +252,9 @@ defmodule HttpCookie.Parser do
         other -> other
       end
 
-    {"Domain", String.downcase(domain)}
+    # Non-ASCII domains have to be rejected, so they can't be turned into ASCII
+    # ones, like the Kelvin sign into "k". They never match the canonicalized host.
+    {"Domain", String.downcase(domain, :ascii)}
   end
 
   # 5.2.4.  The Path Attribute
