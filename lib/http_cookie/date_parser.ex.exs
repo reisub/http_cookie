@@ -111,7 +111,7 @@ defmodule HttpCookie.DateParser do
     end
   end
 
-  defp check_year(%{year: y}) when y >= 1601, do: :ok
+  defp check_year(%{year: y}) when y in 1601..9999, do: :ok
   defp check_year(_state), do: {:error, :invalid_year_value}
 
   defp check_month(%{month: m}) when m in 1..12, do: :ok

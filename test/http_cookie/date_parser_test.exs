@@ -63,4 +63,10 @@ defmodule HttpCookie.DateParserTest do
       end
     end
   end
+
+  test "rejects dates with a missing part" do
+    for date <- ["Jan 2030 10:10:10", "1 2030 10:10:10", "1 Jan 10:10:10", "1 Jan 2030", ""] do
+      assert {:error, _} = DateParser.parse(date)
+    end
+  end
 end
