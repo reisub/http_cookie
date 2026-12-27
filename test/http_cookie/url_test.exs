@@ -42,6 +42,15 @@ defmodule HttpCookie.URLTest do
 
     assert URI.parse("https://example.org/some/path/") |> default_path() ==
              "/some/path"
+
+    assert default_path(%URI{path: "some/path"}) == "/"
+    assert default_path(%URI{path: "//"}) == "/"
+    assert default_path(%URI{path: "/some//path"}) == "/some/"
+    assert default_path(%URI{path: "/some\n/\xFF/path"}) == "/some\n/\xFF"
+
+    # long enough for a regex to reach its match limit
+    long_path = "/" <> String.duplicate("a", 10_000_000)
+    assert default_path(%URI{path: long_path <> "/path"}) == long_path
   end
 
   test "path_match?/1" do

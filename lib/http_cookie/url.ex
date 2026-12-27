@@ -71,16 +71,12 @@ defmodule HttpCookie.URL do
   #
   #   4.  Output the characters of the uri-path from the first character up
   #       to, but not including, the right-most %x2F ("/").
-  def default_path(request_url) do
-    request_path = normalize_path(request_url.path)
+  def default_path(%{path: "/" <> _ = path}), do: up_to_last_slash(path, byte_size(path) - 1)
+  def default_path(_request_url), do: "/"
 
-    cond do
-      request_path == "/" -> "/"
-      request_path =~ ~r|^[^/]| -> "/"
-      request_path =~ ~r|^/[^/]*$| -> "/"
-      true -> String.split(request_path, ~r|/[^/]*$|) |> hd()
-    end
-  end
+  defp up_to_last_slash(_path, 0), do: "/"
+  defp up_to_last_slash(path, pos) when binary_part(path, pos, 1) == "/", do: binary_part(path, 0, pos)
+  defp up_to_last_slash(path, pos), do: up_to_last_slash(path, pos - 1)
 
   # 5.1.4.  Paths and Path-Match
   # [...]
