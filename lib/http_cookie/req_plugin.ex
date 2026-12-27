@@ -69,10 +69,7 @@ if Code.ensure_loaded?(Req) do
     end
 
     defp update_cookies({%{options: %{cookie_jar: cookie_jar}} = request, response}) when cookie_jar != nil do
-      headers =
-        Enum.flat_map(response.headers, fn {name, vals} ->
-          Enum.map(vals, &{name, &1})
-        end)
+      headers = Req.get_headers_list(response)
 
       updated_jar =
         (response.private[:cookie_jar] || cookie_jar)
