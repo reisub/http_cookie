@@ -56,6 +56,10 @@ defmodule HttpCookie.URLTest do
     refute path_match?("/sometimes", "/some")
     refute path_match?("/sometimes", "/some/")
     refute path_match?("/some", "/some/")
+
+    long_path = "/" <> String.duplicate("a", 40_000)
+    assert path_match?(long_path <> "/some", long_path)
+    refute path_match?("/some", long_path)
   end
 
   test "domain_match?/1" do

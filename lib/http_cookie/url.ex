@@ -98,16 +98,8 @@ defmodule HttpCookie.URL do
   #    character of the request-path that is not included in the cookie-
   #    path is a %x2F ("/") character.
   def path_match?(request_path, cookie_path) do
-    cond do
-      String.starts_with?(request_path, cookie_path) and String.ends_with?(cookie_path, "/") ->
-        true
-
-      request_path =~ ~r|^#{Regex.escape(cookie_path)}/| ->
-        true
-
-      true ->
-        false
-    end
+    String.starts_with?(request_path, cookie_path <> "/") or
+      (String.ends_with?(cookie_path, "/") and String.starts_with?(request_path, cookie_path))
   end
 
   # 5.1.3.  Domain Matching
@@ -130,7 +122,7 @@ defmodule HttpCookie.URL do
   #
   #    *  The string is a host name (i.e., not an IP address).
   def domain_match?(request_domain, cookie_domain) do
-    request_domain =~ ~r/\.#{Regex.escape(cookie_domain)}$/ and !ip_address?(request_domain)
+    String.ends_with?(request_domain, "." <> cookie_domain) and !ip_address?(request_domain)
   end
 
   # NOTE: A "public suffix" is a domain that is controlled by a
