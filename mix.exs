@@ -48,7 +48,7 @@ defmodule HttpCookie.MixProject do
   defp deps do
     [
       {:idna, "~> 8.0"},
-      {:public_sufx, "~> 0.8"},
+      {:public_sufx, "~> 0.9"},
       # ex_doc needs it in the docs environment too
       {:nimble_parsec, "~> 1.0", only: [:dev, :test, :docs]},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
