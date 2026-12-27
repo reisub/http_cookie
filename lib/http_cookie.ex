@@ -348,7 +348,9 @@ defmodule HttpCookie do
   # It's part of the jar's keys, where long paths make every later response slower.
   @max_default_path_size 1_024
 
-  defp set_default_path(cookie, path) when byte_size(path) <= @max_default_path_size, do: {:ok, %{cookie | path: path}}
+  # Copied, so that the cookie doesn't keep the whole request-uri in memory
+  defp set_default_path(cookie, path) when byte_size(path) <= @max_default_path_size,
+    do: {:ok, %{cookie | path: :binary.copy(path)}}
 
   defp set_default_path(_cookie, _path), do: {:error, :cookie_path_exceeds_max_size}
 

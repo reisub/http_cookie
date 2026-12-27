@@ -84,6 +84,10 @@ defmodule HttpCookieTest do
       path = "/" <> String.duplicate("a", 1_023)
       assert %{path: ^path} = parse("foo=bar", "https://example.com#{path}/b")
 
+      # only the path is kept in memory, not the whole URL
+      %{path: path} = parse("foo=bar", "https://example.com#{path}/b?#{path}")
+      assert :binary.referenced_byte_size(path) == 1_024
+
       for opts <- [[], [max_cookie_size: :infinity]] do
         url = URI.parse("https://example.com#{path}a/b")
         assert {:error, :cookie_path_exceeds_max_size} = HttpCookie.from_cookie_string("foo=bar", url, opts)
