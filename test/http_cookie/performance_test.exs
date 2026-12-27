@@ -126,6 +126,23 @@ defmodule HttpCookie.PerformanceTest do
       %{"full_jar" => 3_150_000}
     )
 
+    # every new cookie used to be compared with every Secure cookie
+    host = Enum.map_join(1..50, ".", &"s#{&1}") <> ".example.com"
+    domains = Enum.map(0..49, fn n -> host |> String.split(".") |> Enum.drop(n) |> Enum.join(".") end)
+
+    secure_jar =
+      HttpCookie.Jar.put_cookies_from_headers(
+        HttpCookie.Jar.new(),
+        URI.parse("https://" <> host),
+        for(domain <- domains, i <- 1..100, do: {"set-cookie", "k=v; Secure; Path=/#{i}; Domain=#{domain}"})
+      )
+
+    assert_reductions(
+      &HttpCookie.Jar.put_cookies_from_headers(secure_jar, URI.parse("http://" <> host), &1),
+      %{"many_cookies" => for(i <- 1..200, do: {"set-cookie", "k=v; Path=/new#{i}"})},
+      %{"many_cookies" => 1_360_000}
+    )
+
     # the host and default path used to be computed for every cookie
     long_idn_url = URI.parse("https://bücher.de/a/" <> String.duplicate("a", 4_000))
 

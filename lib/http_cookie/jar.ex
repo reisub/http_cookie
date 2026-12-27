@@ -373,16 +373,61 @@ defmodule HttpCookie.Jar do
         jar
         |> all_cookies()
         |> Enum.filter(&(&1.secure_only? and not HttpCookie.expired?(&1, now)))
+        |> Enum.group_by(& &1.name)
 
-      Enum.reject(cookies, fn cookie -> Enum.any?(secure_cookies, &overlays?(cookie, &1)) end)
+      domains = cookies |> Enum.map(& &1.domain) |> Enum.uniq() |> Enum.sort_by(&byte_size/1, :desc)
+
+      # There can be thousands of new and thousands of Secure cookies. Comparing all of them
+      # with each other takes too long, so the paths are looked up instead.
+      protected_paths =
+        cookies
+        |> Enum.map(& &1.name)
+        |> Enum.uniq()
+        |> Map.new(&{&1, protected_paths(Map.get(secure_cookies, &1, []), domains)})
+
+      # New cookies without a Path all have the same one, so each combination is checked once
+      overlaying =
+        cookies
+        |> Enum.uniq_by(&{&1.name, &1.domain, &1.path})
+        |> Enum.filter(&overlays?(&1, protected_paths[&1.name]))
+        |> MapSet.new(&{&1.name, &1.domain, &1.path})
+
+      Enum.reject(cookies, &({&1.name, &1.domain, &1.path} in overlaying))
     end
   end
 
-  defp overlays?(cookie, existing) do
-    existing.name == cookie.name and
-      (URL.domain_match?(existing.domain, cookie.domain) or
-         URL.domain_match?(cookie.domain, existing.domain)) and
-      URL.path_match?(cookie.path, existing.path)
+  # Returns the paths of the Secure cookies, each with the size of the longest domain it's
+  # protected on, and the sizes of those paths.
+  defp protected_paths(secure_cookies, domains) do
+    paths =
+      secure_cookies
+      |> Enum.group_by(& &1.path, &longest_overlap(&1.domain, domains))
+      |> Map.new(fn {path, domain_sizes} -> {path, Enum.max(domain_sizes)} end)
+
+    {paths, paths |> Map.keys() |> Enum.map(&byte_size/1) |> Enum.uniq() |> Enum.sort()}
+  end
+
+  # The domains of new cookies are the request host and its parent domains. A domain that
+  # overlaps with one of them also overlaps with the shorter ones, so the longest is enough.
+  defp longest_overlap(secure_domain, domains) do
+    Enum.find_value(domains, 0, fn domain ->
+      if URL.domain_match?(secure_domain, domain) or URL.domain_match?(domain, secure_domain), do: byte_size(domain)
+    end)
+  end
+
+  # The new cookie's path has to path-match a protected path, so it's either the same or
+  # starts with it. Only its beginnings with the size of a protected path are looked up.
+  defp overlays?(%{path: path, domain: domain}, {protected_paths, sizes}) do
+    sizes
+    |> Enum.take_while(&(&1 <= byte_size(path)))
+    |> Enum.any?(
+      &(path_boundary?(path, &1) and byte_size(domain) <= Map.get(protected_paths, binary_part(path, 0, &1), 0))
+    )
+  end
+
+  # Same rules as in URL.path_match?/2
+  defp path_boundary?(path, size) do
+    size == byte_size(path) or :binary.at(path, size) == ?/ or :binary.at(path, size - 1) == ?/
   end
 
   defp all_cookies(jar) do

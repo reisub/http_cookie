@@ -278,6 +278,44 @@ defmodule HttpCookie.JarTest do
       assert {:ok, "sid=new", _} = Jar.get_cookie_header_value(jar, URI.parse("http://example.com"))
     end
 
+    test "insecure origin can't overlay a Secure cookie with a matching domain and path", ctx do
+      secure_jar = fn attributes ->
+        Jar.put_cookies_from_headers(ctx.jar, URI.parse("https://a.example.com"), [
+          {"set-cookie", "sid=good; Secure" <> attributes}
+        ])
+      end
+
+      insecure_url = URI.parse("http://a.example.com")
+
+      for {secure, insecure, overlays?} <- [
+            {"; Path=/a", "; Path=/a", true},
+            {"; Path=/a", "; Path=/a/", true},
+            {"; Path=/a", "; Path=/a/b", true},
+            {"; Path=/a/", "; Path=/a/b", true},
+            {"; Path=/", "; Path=/a", true},
+            {"; Path=/a", "; Path=/ab", false},
+            {"; Path=/a/", "; Path=/a", false},
+            {"; Path=/a/b", "; Path=/a", false},
+            {"; Domain=example.com", "", true},
+            {"", "; Domain=example.com", true},
+            {"; Domain=example.com; Path=/a", "; Path=/a/b", true},
+            {"; Domain=example.com; Path=/a", "; Path=/b", false}
+          ] do
+        jar = Jar.put_cookies_from_headers(secure_jar.(secure), insecure_url, [{"set-cookie", "sid=evil" <> insecure}])
+        values = for {_domain, %{cookies: cookies}} <- jar.cookies, {_key, cookie} <- cookies, do: cookie.value
+        assert {secure, insecure, "evil" not in values} == {secure, insecure, overlays?}
+      end
+
+      # siblings don't overlap, but both overlap with a cookie for the parent domain
+      jar =
+        Jar.put_cookies_from_headers(secure_jar.(""), URI.parse("http://b.example.com"), [
+          {"set-cookie", "sid=sibling"},
+          {"set-cookie", "sid=evil; Domain=example.com"}
+        ])
+
+      assert {:ok, "sid=sibling", _} = Jar.get_cookie_header_value(jar, URI.parse("https://b.example.com"))
+    end
+
     test "insecure origin can't overwrite a Secure cookie", ctx do
       jar =
         ctx.jar
