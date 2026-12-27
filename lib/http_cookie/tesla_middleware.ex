@@ -7,6 +7,9 @@ if Code.ensure_loaded?(Tesla) do
     middleware like Tesla.Middleware.FollowRedirects to ensure
     the cookie handling code is called before/after every redirect.
 
+    Servers can set cookies with non-ASCII characters. The Finch and Mint adapters fail every
+    HTTP/1 request with such a cookie, other adapters may send it.
+
     ## Options
 
     - `:jar_server` - HttpCookie.Jar.Server instance pid (required)

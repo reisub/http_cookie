@@ -2,6 +2,10 @@ if Code.ensure_loaded?(Req) do
   defmodule HttpCookie.ReqPlugin do
     @moduledoc """
     Automatically manages cookies using http_cookie.
+
+    Cookies which contain anything but printable ASCII characters and tabs are stored in the
+    jar, but not sent. Req's default HTTP client would fail every HTTP/1 request with such a
+    cookie.
     """
 
     @doc """
@@ -22,25 +26,21 @@ if Code.ensure_loaded?(Req) do
 
     defp add_cookies(%{options: %{cookie_jar: cookie_jar}} = request) when cookie_jar != nil do
       {request, original_cookie_header} = original_cookie_header(request)
+      {cookies, updated_jar} = HttpCookie.Jar.get_matching_cookies(cookie_jar, request.url)
+      request = Req.Request.merge_options(request, cookie_jar: updated_jar)
 
-      case HttpCookie.Jar.get_cookie_header_value(cookie_jar, request.url) do
-        {:ok, value, updated_jar} ->
-          request = Req.Request.merge_options(request, cookie_jar: updated_jar)
+      value =
+        cookies
+        |> Enum.map(&HttpCookie.to_header_value/1)
+        |> Enum.reject(&(&1 =~ ~r/[^\t\x20-\x7E]/))
+        |> Enum.join("; ")
 
-          # only set the cookie header if the user didn't originally set it
-          if original_cookie_header do
-            request
-          else
-            Req.Request.put_header(request, "cookie", value)
-          end
-
-        {:error, :no_matching_cookies} ->
-          # drop a header we set on a previous hop (e.g. before a cross-origin redirect)
-          if original_cookie_header do
-            request
-          else
-            Req.Request.delete_header(request, "cookie")
-          end
+      cond do
+        # only set the cookie header if the user didn't originally set it
+        original_cookie_header -> request
+        # drop a header we set on a previous hop (e.g. before a cross-origin redirect)
+        value == "" -> Req.Request.delete_header(request, "cookie")
+        true -> Req.Request.put_header(request, "cookie", value)
       end
     end
 

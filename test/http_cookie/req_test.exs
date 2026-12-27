@@ -164,6 +164,32 @@ defmodule HttpCookie.ReqTest do
     assert %{status: 200} = Req.get!(req, url: "/retry")
   end
 
+  # Mint, which Req uses by default, refuses to send them over HTTP/1
+  test "doesn't send cookies with non-ASCII characters" do
+    plug = fn conn ->
+      send(self(), {:cookie_header, Plug.Conn.get_req_header(conn, "cookie")})
+      Plug.Conn.resp(conn, 200, "")
+    end
+
+    url = URI.parse("https://example.com/")
+
+    for {set_cookies, expected} <- [
+          {["user=José", "sid=1", "tab=a\tb", "ñ=1", "latin1=\xE9"], ["sid=1; tab=a\tb"]},
+          {["user=José"], []}
+        ] do
+      jar =
+        HttpCookie.Jar.put_cookies_from_headers(HttpCookie.Jar.new(), url, Enum.map(set_cookies, &{"set-cookie", &1}))
+
+      req = Req.new(url: url, plug: plug) |> ReqPlugin.attach(cookie_jar: jar)
+      assert %{status: 200, private: %{cookie_jar: updated_jar}} = Req.get!(req)
+      assert_received {:cookie_header, ^expected}
+
+      # they stay in the jar
+      {cookies, _jar} = HttpCookie.Jar.get_matching_cookies(updated_jar, url)
+      assert length(cookies) == length(set_cookies)
+    end
+  end
+
   test "doesn't override existing cookie header" do
     plug =
       fn
