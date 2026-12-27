@@ -78,11 +78,12 @@ defmodule HttpCookie do
 
   @doc """
   Formats the cookie for sending in a "Cookie" header.
+
+  A cookie without a name is sent as just its value.
   """
   @spec to_header_value(cookie :: t()) :: String.t()
-  def to_header_value(cookie) do
-    "#{cookie.name}=#{cookie.value}"
-  end
+  def to_header_value(%{name: ""} = cookie), do: cookie.value
+  def to_header_value(cookie), do: "#{cookie.name}=#{cookie.value}"
 
   @doc """
   Checks if the cookie has expired.
@@ -200,8 +201,9 @@ defmodule HttpCookie do
     URL.domain_match?(domain, cookie.domain)
   end
 
-  defp new_cookie("", _value), do: {:error, :cookie_missing_name}
-  defp new_cookie(_name, nil), do: {:error, :cookie_missing_value}
+  # RFC6265bis: if cookie-name is empty and cookie-value is empty, ignore the
+  # cookie entirely.
+  defp new_cookie("", ""), do: {:error, :cookie_missing_name_and_value}
 
   # 2.   Create a new cookie with name cookie-name, value cookie-value.
   #      Set the creation-time and the last-access-time to the current
@@ -387,6 +389,14 @@ defmodule HttpCookie do
       String.starts_with?(name, "__host-") and not host_ok? -> {:error, :cookie_invalid_prefix}
       true -> :ok
     end
+  end
+
+  # RFC6265bis: a cookie without a name is sent as just its value, so the value
+  # can't look like it starts with a prefixed name.
+  defp check_prefix(%{name: "", value: value}, _attributes) do
+    if String.starts_with?(String.downcase(value), ["__secure-", "__host-"]),
+      do: {:error, :cookie_invalid_prefix},
+      else: :ok
   end
 
   # Prefixes start with "__", so other names need no checks

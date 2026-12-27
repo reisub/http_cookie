@@ -43,41 +43,41 @@ defmodule HttpCookie.Parser do
   #        contained in the set-cookie-string, and the unparsed-
   #        attributes is the empty string.
   #
-  # 2.  If the name-value-pair string lacks a %x3D ("=") character,
-  #     ignore the set-cookie-string entirely.
+  # 2.  RFC6265bis: If the name-value-pair string lacks a %x3D ("=")
+  #     character, then the name string is empty, and the value string is
+  #     the value of name-value-pair.
   #
-  # 3.  The (possibly empty) name string consists of the characters up
-  #     to, but not including, the first %x3D ("=") character, and the
-  #     (possibly empty) value string consists of the characters after
-  #     the first %x3D ("=") character.
+  #     Otherwise, the (possibly empty) name string consists of the
+  #     characters up to, but not including, the first %x3D ("=")
+  #     character, and the (possibly empty) value string consists of the
+  #     characters after the first %x3D ("=") character.
   #
-  # 4.  Remove any leading or trailing WSP characters from the name
+  # 3.  Remove any leading or trailing WSP characters from the name
   #     string and the value string.
   #
-  # 5.  If the name string is empty, ignore the set-cookie-string
-  #     entirely.
-  #
-  # 6.  The cookie-name is the name string, and the cookie-value is the
+  # 4.  The cookie-name is the name string, and the cookie-value is the
   #     value string.
   def parse_cookie_string(str, request_url, opts) do
     case String.split(str, ";", parts: 2) do
       [name_value_pair] ->
-        {name, value} = parse_key_value_pair(name_value_pair)
+        {name, value} = parse_name_value_pair(name_value_pair)
         {name, value, []}
 
       [name_value_pair, unparsed_attributes] ->
-        {name, value} = parse_key_value_pair(name_value_pair)
+        {name, value} = parse_name_value_pair(name_value_pair)
         attributes = parse_attributes(unparsed_attributes, request_url, opts)
         {name, value, attributes}
     end
   end
 
-  defp parse_key_value_pair(str) do
-    case String.split(str, "=", parts: 2) do
-      [name] -> {trim_wsp(name), nil}
-      [name, value] -> {trim_wsp(name), trim_wsp(value)}
+  defp parse_name_value_pair(str) do
+    case split_pair(str) do
+      [value] -> {"", value}
+      [name, value] -> {name, value}
     end
   end
+
+  defp split_pair(str), do: str |> String.split("=", parts: 2) |> Enum.map(&trim_wsp/1)
 
   # 1.  If the unparsed-attributes string is empty, skip the rest of
   #     these steps.
@@ -121,12 +121,13 @@ defmodule HttpCookie.Parser do
   defp parse_attributes(unparsed_attributes, request_url, opts) do
     unparsed_attributes
     |> String.split(";")
-    |> Enum.map(&parse_key_value_pair/1)
-    |> Enum.map(fn {name, val} ->
-      name = String.downcase(name)
-      # Step 4: without a "=" the attribute-value is empty
-      parse_attribute({name, val || ""}, request_url, opts)
+    |> Enum.map(fn cookie_av ->
+      case split_pair(cookie_av) do
+        [name] -> {String.downcase(name), ""}
+        [name, val] -> {String.downcase(name), val}
+      end
     end)
+    |> Enum.map(&parse_attribute(&1, request_url, opts))
     |> Enum.reject(&is_nil/1)
   end
 

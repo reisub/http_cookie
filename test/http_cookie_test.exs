@@ -157,6 +157,32 @@ defmodule HttpCookieTest do
       assert %{name: "__Host-a", host_only?: true} = parse("__Host-a=1; Secure; Path=/; Domain=")
     end
 
+    test "parses cookies without a name" do
+      for str <- ["foo", "=foo", " = foo ; Path=/"] do
+        assert %{name: "", value: "foo"} = parse(str)
+      end
+
+      assert %{name: "", value: "=a=b"} = parse("==a=b")
+      assert %{name: "foo", value: ""} = parse("foo=")
+    end
+
+    test "rejects cookies without a name and a value" do
+      for str <- ["", " ", "=", " = ", "; Path=/"] do
+        assert {:error, :cookie_missing_name_and_value} =
+                 HttpCookie.from_cookie_string(str, URI.parse("https://example.com"))
+      end
+    end
+
+    test "rejects cookies without a name that look like they have a prefix" do
+      for str <- ["=__Secure-a=1", "=__Host-a=1", "=__sEcUrE-a=1; Secure", "__host-a", "__Secure-"] do
+        assert {:error, :cookie_invalid_prefix} =
+                 HttpCookie.from_cookie_string(str, URI.parse("https://example.com"))
+      end
+
+      assert %{value: "a__Host-b"} = parse("=a__Host-b")
+      assert %{value: "__Host"} = parse("=__Host")
+    end
+
     test "rejects control characters" do
       for str <- ["a=b\r\nX-Injected: yes", "a=b\rc", "a=\0", "a\x01=b", "a=b\x7F", "a=b; Path=/\n"] do
         assert {:error, :cookie_invalid_characters} =
@@ -377,6 +403,9 @@ defmodule HttpCookieTest do
   test "to_header_value/1" do
     cookie = parse("foo=bar; Domain=example.com")
     assert HttpCookie.to_header_value(cookie) == "foo=bar"
+
+    assert "foo=" |> parse() |> HttpCookie.to_header_value() == "foo="
+    assert "=foo" |> parse() |> HttpCookie.to_header_value() == "foo"
   end
 
   test "expired?/2" do

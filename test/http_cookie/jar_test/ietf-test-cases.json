@@ -44,7 +44,9 @@
     "received": [
       "\"foo\\\"bar;baz\"=qux"
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "\"foo\\\"bar" }
+    ]
   },
   {
     "test": "0016",
@@ -72,7 +74,9 @@
       "six",
       "seven"
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "seven" }
+    ]
   },
   {
     "test": "PATH0020",
@@ -124,7 +128,9 @@
     "received": [
       "=a"
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "a" }
+    ]
   },
   {
     "test": "OPTIONAL_DOMAIN0041",
@@ -259,6 +265,7 @@
     ],
     "sent": [
       { "name": "a", "value": "b" },
+      { "name": "", "value": "x" },
       { "name": "c", "value": "d" }
     ]
   },
@@ -381,7 +388,9 @@
     "received": [
       "six"
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "six" }
+    ]
   },
   {
     "test": "DOMAIN0033",
@@ -399,7 +408,9 @@
       "=foo=bar",
       "aaa"
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "aaa" }
+    ]
   },
   {
     "test": "ATTRIBUTE0011",
@@ -439,7 +450,9 @@
     "received": [
       "===a=bar"
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "==a=bar" }
+    ]
   },
   {
     "test": "VALUE0004",
@@ -517,7 +530,9 @@
     "received": [
       "\"BLA\\\"HHH\"; path=/;"
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "\"BLA\\\"HHH\"" }
+    ]
   },
   {
     "test": "CHARSET0002",
@@ -551,7 +566,9 @@
       "foo",
       "   "
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "foo" }
+    ]
   },
   {
     "test": "PATH0010",
@@ -746,7 +763,8 @@
       "five; max-age=2.63,"
     ],
     "sent": [
-      { "name": "test", "value": "\"fubar! = foo" }
+      { "name": "test", "value": "\"fubar! = foo" },
+      { "name": "", "value": "five" }
     ]
   },
   {
@@ -826,7 +844,9 @@
     "received": [
       "foo;bar=baz"
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "foo" }
+    ]
   },
   {
     "test": "NAME0003",
@@ -853,7 +873,9 @@
       "foo",
       "bar"
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "bar" }
+    ]
   },
   {
     "test": "PATH0011",
@@ -992,7 +1014,9 @@
       "foo",
       "="
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "foo" }
+    ]
   },
   {
     "test": "CHROMIUM0004",
@@ -1016,7 +1040,9 @@
     "received": [
       "=ABC"
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "ABC" }
+    ]
   },
   {
     "test": "NAME0016",
@@ -1092,7 +1118,9 @@
       "foo",
       "\t"
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "foo" }
+    ]
   },
   {
     "test": "CHROMIUM0008",
@@ -1197,7 +1225,9 @@
     "received": [
       "foo"
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "foo" }
+    ]
   },
   {
     "test": "NAME0020",
@@ -1332,7 +1362,9 @@
     "received": [
       "BLAHHH; path=/;"
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "BLAHHH" }
+    ]
   },
   {
     "test": "COMMA0003",
@@ -1398,7 +1430,9 @@
     "received": [
       "=a=bar"
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "a=bar" }
+    ]
   },
   {
     "test": "CHARSET0001",
@@ -1451,7 +1485,9 @@
       "foo",
       "; bar"
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "foo" }
+    ]
   },
   {
     "test": "DOMAIN0001",
@@ -1505,6 +1541,7 @@
       "test=six"
     ],
     "sent": [
+      { "name": "", "value": "eight" },
       { "name": "test", "value": "six" }
     ]
   },
@@ -1813,7 +1850,9 @@
       "foo",
       ""
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "foo" }
+    ]
   },
   {
     "test": "PATH0015",
@@ -1890,7 +1929,9 @@
     "received": [
       "\"foo;bar\"=baz"
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "\"foo" }
+    ]
   },
   {
     "test": "DOMAIN0031",
@@ -1909,7 +1950,9 @@
       "seven",
       " =eight"
     ],
-    "sent": []
+    "sent": [
+      { "name": "", "value": "eight" }
+    ]
   },
   {
     "test": "ATTRIBUTE0005",

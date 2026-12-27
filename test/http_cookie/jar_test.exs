@@ -498,6 +498,8 @@ defmodule HttpCookie.JarTest do
   #
   # These also have RFC6265bis's expectation instead of the original RFC6265 one:
   # - OPTIONAL_DOMAIN0042: an empty Domain attribute overrides an earlier one
+  # - every case that sets a cookie without a name (`foo` or `=foo`): it's stored, and
+  #   sent as `foo`
   describe "IETF" do
     test_cases =
       __ENV__.file
@@ -523,13 +525,13 @@ defmodule HttpCookie.JarTest do
 
         jar = Jar.put_cookies_from_headers(Jar.new(), request_url, set_cookie_headers)
 
-        actual_cookies =
+        actual_header =
           case Jar.get_cookie_header_value(jar, next_request_url) do
-            {:ok, value, _jar} -> parse_cookie_header_value(value)
-            {:error, :no_matching_cookies} -> []
+            {:ok, value, _jar} -> value
+            {:error, :no_matching_cookies} -> ""
           end
 
-        assert actual_cookies == expected_cookies
+        assert actual_header == cookie_header_value(expected_cookies)
       end
     end
 
@@ -556,16 +558,10 @@ defmodule HttpCookie.JarTest do
       Enum.map(received, &{"set-cookie", &1})
     end
 
-    defp parse_cookie_header_value(cookie_header) do
-      cookie_header
-      |> String.split("; ")
-      |> Enum.map(fn str ->
-        [name, val] = String.split(str, "=", parts: 2)
-
-        %{
-          "name" => name,
-          "value" => val
-        }
+    defp cookie_header_value(cookies) do
+      Enum.map_join(cookies, "; ", fn
+        %{"name" => "", "value" => value} -> value
+        %{"name" => name, "value" => value} -> "#{name}=#{value}"
       end)
     end
   end
