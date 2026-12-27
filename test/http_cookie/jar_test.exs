@@ -93,6 +93,14 @@ defmodule HttpCookie.JarTest do
               ], _} = Jar.get_matching_cookies(jar, ctx.url)
     end
 
+    test "uses the canonicalized host and the default path of the request URL", ctx do
+      for {path, default_path} <- [{nil, "/"}, {"/", "/"}, {"/a", "/"}, {"/a/", "/a"}, {"/a/b", "/a"}, {"/a//", "/a/"}] do
+        url = %URI{scheme: "https", host: "Bücher.de", path: path}
+        jar = Jar.put_cookies_from_headers(ctx.jar, url, [{"set-cookie", "foo=bar"}])
+        assert {[%{domain: "xn--bcher-kva.de", path: ^default_path}], _} = Jar.get_matching_cookies(jar, url)
+      end
+    end
+
     test "handles no set-cookie/set-cookie2 headers", ctx do
       headers = [
         {"Content-Type", "application/json"}

@@ -62,6 +62,14 @@ defmodule HttpCookie.Jar do
   def put_cookies_from_headers(jar, request_url, headers) do
     cookie_opts = Keyword.get(jar.opts, :cookie_opts, [])
 
+    # All cookies of a response have the same request host and default path, so both are only
+    # computed once. The default path of "/a/b/" is "/a/b", so adding a "/" doesn't change it.
+    request_url = %{
+      request_url
+      | host: URL.canonicalize_domain(request_url.host),
+        path: URL.default_path(request_url) <> "/"
+    }
+
     cookies =
       headers
       |> Enum.filter(fn {k, _} -> k =~ ~r/^set-cookie2?$/i end)

@@ -125,6 +125,15 @@ defmodule HttpCookie.PerformanceTest do
       Map.take(ctx.jars, ["full_jar"]),
       %{"full_jar" => 3_150_000}
     )
+
+    # the host and default path used to be computed for every cookie
+    long_idn_url = URI.parse("https://bücher.de/a/" <> String.duplicate("a", 4_000))
+
+    assert_reductions(
+      &HttpCookie.Jar.put_cookies_from_headers(HttpCookie.Jar.new(), long_idn_url, &1),
+      %{"many_cookies" => for(i <- 1..100, do: {"set-cookie", "k#{i}=v"})},
+      %{"many_cookies" => 52_000}
+    )
   end
 
   @tag :benchmark
