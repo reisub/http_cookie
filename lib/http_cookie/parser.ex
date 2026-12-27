@@ -108,7 +108,8 @@ defmodule HttpCookie.Parser do
     |> Enum.map(&parse_key_value_pair/1)
     |> Enum.map(fn {name, val} ->
       name = String.downcase(name)
-      parse_attribute({name, val}, request_url)
+      # Step 4: without a "=" the attribute-value is empty
+      parse_attribute({name, val || ""}, request_url)
     end)
     |> Enum.reject(&is_nil/1)
   end
@@ -178,11 +179,15 @@ defmodule HttpCookie.Parser do
         {"Max-Age", earliest_expiry_time()}
 
       {seconds, ""} when seconds > 0 ->
-        expiry_time =
-          DateTime.utc_now()
-          |> DateTime.add(seconds, :second)
+        now = DateTime.utc_now()
 
-        {"Max-Age", expiry_time}
+        # Compare before adding: on Elixir 1.17 to 1.19 DateTime.add/3 takes time
+        # proportional to the resulting year, so a huge Max-Age would never finish
+        if seconds < DateTime.diff(latest_expiry_time(), now) do
+          {"Max-Age", DateTime.add(now, seconds, :second)}
+        else
+          {"Max-Age", latest_expiry_time()}
+        end
 
       _ ->
         # invalid values are ignored

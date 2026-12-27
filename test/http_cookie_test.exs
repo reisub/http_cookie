@@ -27,6 +27,31 @@ defmodule HttpCookieTest do
              } = parse("foo=bar")
     end
 
+    # Without the limit, 25 or more digits never finish on Elixir 1.17 to 1.19
+    @tag timeout: 5_000
+    test "limits Max-Age to the latest representable expiry time" do
+      latest_expiry_time = latest_expiry_time()
+
+      for digits <- [12, 25, 1_000, 8_000] do
+        assert %{expiry_time: ^latest_expiry_time, persistent?: true} =
+                 parse("foo=bar; Max-Age=" <> String.duplicate("9", digits))
+      end
+    end
+
+    test "treats attributes without a value as empty" do
+      latest_expiry_time = latest_expiry_time()
+
+      for attribute <- ["Domain", "Max-Age", "Expires", "Path"], suffix <- ["", "="] do
+        assert %{
+                 domain: "example.com",
+                 host_only?: true,
+                 path: "/",
+                 expiry_time: ^latest_expiry_time,
+                 persistent?: false
+               } = parse("foo=bar; #{attribute}#{suffix}")
+      end
+    end
+
     test "sets domain and host_only? flag" do
       url = "https://sub.example.com"
 
