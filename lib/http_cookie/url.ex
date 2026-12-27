@@ -136,8 +136,10 @@ defmodule HttpCookie.URL do
   # the Mozilla project at <http://publicsuffix.org/>.
   def public_suffix?(""), do: false
 
+  # PublicSufx raises on some invalid UTF-8. Such a domain never matches a request host,
+  # since canonicalized hosts are ASCII.
   def public_suffix?(domain) do
-    PublicSufx.public_suffix?(domain)
+    String.valid?(domain) and PublicSufx.public_suffix?(domain)
   end
 
   # The RFC leaves the notion of a "secure" protocol to the user agent;

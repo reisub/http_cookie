@@ -142,6 +142,16 @@ defmodule HttpCookieTest do
                HttpCookie.from_cookie_string("foo=bar; Domain=co.uk", url)
     end
 
+    test "rejects Domain attributes with invalid UTF-8" do
+      url = URI.parse("https://example.com")
+
+      # an emoji before the invalid byte used to raise
+      for domain <- ["\xFF", "example\xFF.com", "\u{1F468}\xFF", "\u{1F468}\xFF.example.com"] do
+        assert {:error, :cookie_domain_mismatch} =
+                 HttpCookie.from_cookie_string("foo=bar; Domain=" <> domain, url)
+      end
+    end
+
     test "parses netscape style pre-RFC cookie" do
       set_cookie_header = ~s(foo="bar"; Version="1"; Path="/acme")
 
