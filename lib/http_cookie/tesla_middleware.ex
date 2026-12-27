@@ -16,7 +16,7 @@ if Code.ensure_loaded?(Tesla) do
 
     ## Examples
 
-        server_pid = HttpCookie.Jar.Server.start_link([])
+        {:ok, server_pid} = HttpCookie.Jar.Server.start_link()
         client = Tesla.client([{HttpCookie.TeslaMiddleware, jar_server: server_pid}])
     """
 

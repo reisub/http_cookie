@@ -6,6 +6,10 @@ if Code.ensure_loaded?(Req) do
     Cookies which contain anything but printable ASCII characters and tabs are stored in the
     jar, but not sent. Req's default HTTP client would fail every HTTP/1 request with such a
     cookie.
+
+    Req's deprecated `:cache` option isn't supported. When a server answers that the cached
+    response is still valid, the cookies of the cached response are stored again and replace
+    newer ones.
     """
 
     @doc """

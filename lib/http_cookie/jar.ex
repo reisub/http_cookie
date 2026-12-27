@@ -55,10 +55,13 @@ defmodule HttpCookie.Jar do
   Processes the response header list for the given request URL.
   Parses set-cookie/set-cookie2 headers and stores valid cookies.
 
+  Header names and values must be strings. For a `Req.Response`, get them with
+  `Req.get_headers_list/1`.
+
   If the request URL isn't secure (https), cookies that would overwrite an existing
   `Secure` cookie with the same name and a matching domain and path are ignored.
   """
-  @spec put_cookies_from_headers(jar :: t(), request_url :: URI.t(), headers :: list()) :: t()
+  @spec put_cookies_from_headers(jar :: t(), request_url :: URI.t(), headers :: [{String.t(), String.t()}]) :: t()
   def put_cookies_from_headers(jar, request_url, headers) do
     cookie_opts = Keyword.get(jar.opts, :cookie_opts, [])
 
@@ -104,7 +107,8 @@ defmodule HttpCookie.Jar do
   @doc """
   Stores the provided cookie in the jar.
 
-  See `put_cookies/2` for a caveat about `Secure` cookies.
+  Every call goes through the whole jar to remove expired and excess cookies, so use
+  `put_cookies/2` to store many cookies. See its docs for a caveat about `Secure` cookies.
   """
   @spec put_cookie(jar :: %__MODULE__{}, cookie :: HttpCookie.t()) :: %__MODULE__{}
   @spec put_cookie(jar :: %__MODULE__{}, cookie :: HttpCookie.t(), opts :: list()) ::

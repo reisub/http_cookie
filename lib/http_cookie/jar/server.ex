@@ -25,8 +25,7 @@ defmodule HttpCookie.Jar.Server do
   Processes the response header list for the given request URL.
   Parses set-cookie headers and stores valid cookies.
   """
-  @spec put_cookies_from_headers(pid :: pid(), request_url :: URI.t(), headers :: list()) ::
-          Jar.t()
+  @spec put_cookies_from_headers(pid :: pid(), request_url :: URI.t(), headers :: [{String.t(), String.t()}]) :: :ok
   def put_cookies_from_headers(pid, request_url, headers) do
     GenServer.call(pid, {:put_cookies_from_headers, request_url, headers})
   end
@@ -43,7 +42,7 @@ defmodule HttpCookie.Jar.Server do
   @doc """
   Returns the internal cookie jar.
   """
-  @spec get_cookie_jar(pid :: pid()) :: {:ok, Jar.t()}
+  @spec get_cookie_jar(pid :: pid()) :: Jar.t()
   def get_cookie_jar(pid) do
     GenServer.call(pid, :get_cookie_jar)
   end
