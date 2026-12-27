@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.1] - 2026-12-27
+
+### Security
+
+- limit `Max-Age` to the latest representable expiry time (end of the year 9999), like `Expires`. On Elixir 1.17 to 1.19 a `Set-Cookie` header with a huge `Max-Age` could keep the caller or `HttpCookie.Jar.Server` busy practically forever
+- `Domain`, `Max-Age` and `Expires` attributes without a value (e.g. `a=b; Domain`) are now ignored instead of crashing the caller or `HttpCookie.Jar.Server`
+
 ## [0.13.0] - 2026-11-19
 
 ### Security
