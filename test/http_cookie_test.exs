@@ -74,6 +74,10 @@ defmodule HttpCookieTest do
       assert %{
                path: "/"
              } = parse("foo=bar")
+
+      for attributes <- ["Path", "Path=", "Path=b", "Path=/x; Path=b"] do
+        assert %{path: "/a"} = parse("foo=bar; #{attributes}", "https://example.com/a/c")
+      end
     end
 
     test "sets secure_only? flag" do
@@ -91,6 +95,7 @@ defmodule HttpCookieTest do
             {"__Secure-a=1", "https://example.com"},
             {"__Secure-a=1; Secure", "http://example.com"},
             {"__Host-a=1; Path=/", "https://example.com"},
+            {"__Host-a=1; Secure", "https://example.com"},
             {"__host-a=1; Secure", "https://example.com/foo/bar"},
             {"__Host-a=1; Secure; Path=/foo", "https://example.com"},
             {"__Host-a=1; Secure; Path=/; Domain=example.com", "https://example.com"}

@@ -1,7 +1,7 @@
 defmodule HttpCookie.Parser do
   @moduledoc false
 
-  alias HttpCookie.{DateParser, URL}
+  alias HttpCookie.DateParser
 
   @spec earliest_expiry_time() :: DateTime.t()
   def earliest_expiry_time, do: ~U[1601-01-01 00:00:00Z]
@@ -244,13 +244,10 @@ defmodule HttpCookie.Parser do
   #
   #    Append an attribute to the cookie-attribute-list with an attribute-
   #    name of Path and an attribute-value of cookie-path.
-  defp parse_attribute({"path", "/" <> path}, _request_url) do
-    {"Path", "/#{path}"}
-  end
-
-  defp parse_attribute({"path", _val}, request_url) do
-    {"Path", URL.default_path(request_url)}
-  end
+  #
+  # The default-path is only filled in when setting the cookie's path, so that
+  # it isn't computed for every Path attribute.
+  defp parse_attribute({"path", val}, _request_url), do: {"Path", val}
 
   # 5.2.5.  The Secure Attribute
   #

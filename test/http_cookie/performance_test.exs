@@ -91,6 +91,15 @@ defmodule HttpCookie.PerformanceTest do
       %{"idn_host" => "lang=en"},
       %{"idn_host" => 1_220}
     )
+
+    # the default path used to be computed for every Path attribute
+    long_url = URI.parse("https://example.com" <> String.duplicate("/a", 4_000))
+
+    assert_reductions(
+      &HttpCookie.from_cookie_string(&1, long_url),
+      %{"many_paths" => "a=b" <> String.duplicate("; Path", 100)},
+      %{"many_paths" => 7_900}
+    )
   end
 
   @tag :benchmark

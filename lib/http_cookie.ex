@@ -336,8 +336,8 @@ defmodule HttpCookie do
   #      the default-path of the request-uri.
   defp set_path(cookie, attributes, request_url) do
     case List.keyfind(attributes, "Path", 0) do
-      {"Path", domain} -> %{cookie | path: domain}
-      nil -> %{cookie | path: URL.default_path(request_url)}
+      {"Path", "/" <> _ = path} -> %{cookie | path: path}
+      _ -> %{cookie | path: URL.default_path(request_url)}
     end
   end
 
@@ -368,7 +368,7 @@ defmodule HttpCookie do
 
     host_ok? =
       secure? and List.keyfind(attributes, "Domain", 0) == nil and
-        List.keyfind(attributes, "Path", 0) == {"Path", "/"}
+        cookie.path == "/" and List.keymember?(attributes, "Path", 0)
 
     cond do
       String.starts_with?(name, "__secure-") and not secure? -> {:error, :cookie_invalid_prefix}
