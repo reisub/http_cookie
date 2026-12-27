@@ -274,9 +274,15 @@ defmodule HttpCookie.Parser do
   # attributes with unrecognized attribute-names are ignored
   defp parse_attribute({_name, _val}, _request_url), do: nil
 
-  defp trim_wsp(str) do
-    # RFC 5234, appendix-B.1 defines whitespace (WSP) as
-    # either a space (SP) or a horizontal tab (HTAB)
-    String.replace(str, ~r/^[ \t]*(.*?)[ \t]*$/, "\\g{1}")
-  end
+  # RFC 5234, appendix-B.1 defines whitespace (WSP) as
+  # either a space (SP) or a horizontal tab (HTAB).
+  # A regex takes quadratic time on long runs of whitespace inside the string.
+  defp trim_wsp(<<char, rest::binary>>) when char in ~c" \t", do: trim_wsp(rest)
+  defp trim_wsp(str), do: trim_trailing_wsp(str, byte_size(str))
+
+  defp trim_trailing_wsp(str, size) when size > 0 and binary_part(str, size - 1, 1) in [" ", "\t"],
+    do: trim_trailing_wsp(str, size - 1)
+
+  # Copied so that a stored cookie doesn't keep the whole header in memory
+  defp trim_trailing_wsp(str, size), do: str |> binary_part(0, size) |> :binary.copy()
 end

@@ -111,6 +111,20 @@ defmodule HttpCookieTest do
       assert %{value: "b\tc"} = parse("a=b\tc")
     end
 
+    test "trims whitespace around names and values" do
+      assert %{name: "a b", value: "c \t d", path: "/x y"} = parse(" \ta b\t = \tc \t d\t ;\t Path\t=\t /x y \t")
+      assert %{value: ""} = parse("a= \t ")
+
+      # only the value is kept in memory, not the whole header
+      %{value: value} = parse("a=#{String.duplicate("x", 100)}; Comment=#{String.duplicate("x", 1_000)}")
+      assert :binary.referenced_byte_size(value) == 100
+    end
+
+    test "parses long runs of whitespace" do
+      value = "x" <> String.duplicate(" ", 8_000) <> "x"
+      assert %{value: ^value} = parse("a=" <> value)
+    end
+
     test "sets http_only? flag" do
       assert %{http_only?: true} = parse("foo=bar; HttpOnly")
       assert %{http_only?: false} = parse("foo=bar")

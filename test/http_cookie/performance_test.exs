@@ -75,10 +75,10 @@ defmodule HttpCookie.PerformanceTest do
         "long_domain" => "a=b; Domain=" <> String.duplicate("a.", 4_000) <> "com"
       },
       %{
-        "minimal" => 410,
-        "expired" => 655,
-        "supercookie" => 782,
-        "big" => 2_480,
+        "minimal" => 245,
+        "expired" => 350,
+        "supercookie" => 490,
+        "big" => 1_830,
         "long_domain" => 41_100
       }
     )
@@ -89,7 +89,7 @@ defmodule HttpCookie.PerformanceTest do
     assert_reductions(
       &HttpCookie.from_cookie_string(&1, idn_url),
       %{"idn_host" => "lang=en"},
-      %{"idn_host" => 1_360}
+      %{"idn_host" => 1_220}
     )
   end
 
@@ -101,9 +101,9 @@ defmodule HttpCookie.PerformanceTest do
       &HttpCookie.Jar.put_cookies_from_headers(&1, url, [{"set-cookie", "foo=bar"}]),
       ctx.jars,
       %{
-        "empty_jar" => 842,
-        "small_jar" => 1_100,
-        "big_jar" => 13_200,
+        "empty_jar" => 675,
+        "small_jar" => 925,
+        "big_jar" => 12_900,
         "full_jar" => 3_110_000
       }
     )
