@@ -4,6 +4,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Cookies are now handled according to [RFC6265bis](https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-rfc6265bis-22), the upcoming replacement for RFC 6265.
+
+### Security
+
+- when a domain has more cookies than `:max_cookies_per_domain`, the ones that aren't `Secure` are evicted first, so an insecure origin can't push out the domain's `Secure` cookies by setting many others
+- cookies whose `Domain` has become a public suffix since they were stored (e.g. in a persisted jar, after updating `public_sufx`) are no longer sent
+
+### Changed
+
+- cookies with `SameSite=None` are rejected with `:cookie_same_site_none_without_secure` unless they are also `Secure`
+- cookies without a name (`foo` or `=foo`) are accepted and sent as just their value (`foo`), unless the value starts with `__Secure-` or `__Host-`
+- cookies with neither a name nor a value are rejected with `:cookie_missing_name_and_value`, which replaces `:cookie_missing_name` and `:cookie_missing_value`
+- cookies with more than 4096 bytes in the name and value together are rejected with `:cookie_exceeds_max_size`, even if `:max_cookie_size` is higher
+- attributes with a value longer than 1024 bytes are ignored
+- cookies expire after 400 days at most, later `Expires` and `Max-Age` values are reduced to that
+- the obsolete `set-cookie2` header is ignored
+- an empty `Domain` attribute overrides earlier ones instead of being ignored, so `Domain=example.com; Domain=` makes a host-only cookie
+- jars and cookies persisted with an older version (e.g. with `:erlang.term_to_binary/1`) should be rebuilt: they still work, but lack the new `:same_site` field, so inspecting them shows the cookie values
+
+### Added
+
+- the `SameSite` attribute is stored in the new `:same_site` field as `:default`, `:none`, `:lax` or `:strict`. It doesn't affect which requests a cookie is sent with
+
+### Fixed
+
+- parts of an `Expires` date with too many digits are no longer cut short, so year-first dates like `2030 Jan 09 10:10:10` are read correctly instead of as 20 January 2009
+- `Max-Age` values with a leading plus sign (e.g. `Max-Age=+60`) are ignored
+- cookies with a non-ASCII `Domain` are always rejected, where a Kelvin sign (`K`) used to match a `k` in the request host
+- a cookie that replaces an expired one no longer takes over its creation time, which put it too early in the `cookie` header
+
 ## [0.13.3] - 2026-12-28
 
 ### Security
