@@ -68,7 +68,7 @@ defmodule HttpCookie do
     with :ok <- check_size(str, max_size),
          {:ok, request_domain} <- canonicalize_request_host(request_url),
          :ok <- check_ctl(str),
-         {name, value, attributes} = Parser.parse_cookie_string(str, request_url, opts),
+         {name, value, attributes} = Parser.parse_cookie_string(str, opts),
          attributes = Enum.reverse(attributes),
          {:ok, cookie} <- new_cookie(name, value),
          cookie = set_expiry_time(cookie, attributes),

@@ -57,7 +57,7 @@ defmodule HttpCookie.Parser do
   #
   # 4.  The cookie-name is the name string, and the cookie-value is the
   #     value string.
-  def parse_cookie_string(str, request_url, opts) do
+  def parse_cookie_string(str, opts) do
     case String.split(str, ";", parts: 2) do
       [name_value_pair] ->
         {name, value} = parse_name_value_pair(name_value_pair)
@@ -65,7 +65,7 @@ defmodule HttpCookie.Parser do
 
       [name_value_pair, unparsed_attributes] ->
         {name, value} = parse_name_value_pair(name_value_pair)
-        attributes = parse_attributes(unparsed_attributes, request_url, opts)
+        attributes = parse_attributes(unparsed_attributes, opts)
         {name, value, attributes}
     end
   end
@@ -118,7 +118,7 @@ defmodule HttpCookie.Parser do
   #     attributes with unrecognized attribute-names are ignored.)
   #
   # 7.  Return to Step 1 of this algorithm.
-  defp parse_attributes(unparsed_attributes, request_url, opts) do
+  defp parse_attributes(unparsed_attributes, opts) do
     unparsed_attributes
     |> String.split(";")
     |> Enum.map(fn cookie_av ->
@@ -130,7 +130,7 @@ defmodule HttpCookie.Parser do
     # RFC6265bis: if the attribute-value is longer than 1024 octets, ignore the
     # cookie-av string.
     |> Enum.reject(fn {_name, val} -> byte_size(val) > 1024 end)
-    |> Enum.map(&parse_attribute(&1, request_url, opts))
+    |> Enum.map(&parse_attribute(&1, opts))
     |> Enum.reject(&is_nil/1)
   end
 
@@ -155,7 +155,7 @@ defmodule HttpCookie.Parser do
   #
   #    Append an attribute to the cookie-attribute-list with an attribute-
   #    name of Expires and an attribute-value of expiry-time.
-  defp parse_attribute({"expires", val}, _request_url, opts) do
+  defp parse_attribute({"expires", val}, opts) do
     case DateParser.parse(val) do
       {:ok, dt} ->
         max_cookie_lifetime = max_cookie_lifetime(opts)
@@ -196,9 +196,9 @@ defmodule HttpCookie.Parser do
   #    Append an attribute to the cookie-attribute-list with an attribute-
   #    name of Max-Age and an attribute-value of expiry-time.
   # Integer.parse/1 accepts a leading "+", the RFC doesn't
-  defp parse_attribute({"max-age", "+" <> _}, _request_url, _opts), do: nil
+  defp parse_attribute({"max-age", "+" <> _}, _opts), do: nil
 
-  defp parse_attribute({"max-age", val}, _request_url, opts) do
+  defp parse_attribute({"max-age", val}, opts) do
     case Integer.parse(val) do
       {seconds, ""} when seconds <= 0 ->
         {"Max-Age", earliest_expiry_time()}
@@ -235,7 +235,7 @@ defmodule HttpCookie.Parser do
   #
   #    4.  Append an attribute to the cookie-attribute-list with an
   #        attribute-name of Domain and an attribute-value of cookie-domain.
-  defp parse_attribute({"domain", val}, _request_url, _opts) do
+  defp parse_attribute({"domain", val}, _opts) do
     domain =
       case val do
         "." <> rest -> rest
@@ -266,14 +266,14 @@ defmodule HttpCookie.Parser do
   #
   # The default-path is only filled in when setting the cookie's path, so that
   # it isn't computed for every Path attribute.
-  defp parse_attribute({"path", val}, _request_url, _opts), do: {"Path", val}
+  defp parse_attribute({"path", val}, _opts), do: {"Path", val}
 
   # 5.2.5.  The Secure Attribute
   #
   #    If the attribute-name case-insensitively matches the string "Secure",
   #    the user agent MUST append an attribute to the cookie-attribute-list
   #    with an attribute-name of Secure and an empty attribute-value.
-  defp parse_attribute({"secure", _val}, _request_url, _opts) do
+  defp parse_attribute({"secure", _val}, _opts) do
     {"Secure", ""}
   end
 
@@ -283,7 +283,7 @@ defmodule HttpCookie.Parser do
   #    "HttpOnly", the user agent MUST append an attribute to the cookie-
   #    attribute-list with an attribute-name of HttpOnly and an empty
   #    attribute-value.
-  defp parse_attribute({"httponly", _val}, _request_url, _opts) do
+  defp parse_attribute({"httponly", _val}, _opts) do
     {"HttpOnly", ""}
   end
 
@@ -306,7 +306,7 @@ defmodule HttpCookie.Parser do
   #    5.  Append an attribute to the cookie-attribute-list with an
   #        attribute-name of "SameSite" and an attribute-value of
   #        enforcement.
-  defp parse_attribute({"samesite", val}, _request_url, _opts) do
+  defp parse_attribute({"samesite", val}, _opts) do
     enforcement =
       case String.downcase(val) do
         "none" -> :none
@@ -319,7 +319,7 @@ defmodule HttpCookie.Parser do
   end
 
   # attributes with unrecognized attribute-names are ignored
-  defp parse_attribute({_name, _val}, _request_url, _opts), do: nil
+  defp parse_attribute({_name, _val}, _opts), do: nil
 
   # RFC 5234, appendix-B.1 defines whitespace (WSP) as
   # either a space (SP) or a horizontal tab (HTAB).
