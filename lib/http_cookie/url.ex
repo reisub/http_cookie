@@ -18,7 +18,12 @@ defmodule HttpCookie.URL do
   # 3.  Concatenate the resulting labels, separated by a %x2E (".")
   #     character.
   # Returns nil if the host can't be canonicalized (e.g. it contains disallowed code points).
-  def canonicalize_domain(domain) when is_binary(domain) and domain != "" do
+  #
+  # A DNS name has at most 253 characters and a character has at most 4 bytes. Longer hosts
+  # are rejected first, since converting them takes a lot of time and memory.
+  @max_host_size 1_024
+
+  def canonicalize_domain(domain) when is_binary(domain) and domain != "" and byte_size(domain) <= @max_host_size do
     if ascii_host?(domain) do
       # Already ASCII, so there are no labels to convert. This also keeps hosts
       # that :idna rejects, like IPv6 literals and names with underscores.

@@ -21,6 +21,20 @@ defmodule HttpCookie.URLTest do
     assert canonicalize_domain("127.0.0.1") == "127.0.0.1"
   end
 
+  test "canonicalize_domain/1 rejects hosts that are too long for DNS" do
+    # the longest host allowed in DNS
+    host = String.duplicate("a.", 126) <> "a"
+    assert canonicalize_domain(host) == host
+
+    # a valid host with more than 800 bytes, since every label repeats a 4-byte character
+    host = String.duplicate("𐐨", 55)
+    assert "xn--" <> _ = canonicalize_domain(Enum.map_join(1..4, ".", fn _ -> host end))
+
+    for char <- ["a", "é", "a.", "é."] do
+      assert canonicalize_domain(String.duplicate(char, 1_025)) == nil
+    end
+  end
+
   test "normalize_path/1" do
     assert normalize_path(nil) == "/"
     assert normalize_path("") == "/"
