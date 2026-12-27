@@ -46,6 +46,9 @@ defmodule HttpCookie do
   ## Options
 
   - `:max_cookie_size` - maximum size of cookie string in bytes, positive integer or :infinity, default: 8_192
+
+  A cookie without a `Path` attribute gets its path from the request URL. If that path is longer
+  than 1024 bytes, the cookie is rejected.
   """
   @spec from_cookie_string(str :: String.t(), request_url :: URI.t()) ::
           {:ok, t()} | {:error, atom()}
@@ -65,7 +68,7 @@ defmodule HttpCookie do
          cookie = set_domain(cookie, attributes),
          {:ok, cookie} <- check_public_suffix(cookie, request_domain),
          {:ok, cookie} <- check_domain(cookie, request_domain),
-         cookie = set_path(cookie, attributes, request_url),
+         {:ok, cookie} <- set_path(cookie, attributes, request_url),
          cookie = set_secure_only(cookie, attributes),
          :ok <- check_secure_origin(cookie, request_url),
          :ok <- check_prefix(cookie, attributes) do
@@ -336,10 +339,18 @@ defmodule HttpCookie do
   #      the default-path of the request-uri.
   defp set_path(cookie, attributes, request_url) do
     case List.keyfind(attributes, "Path", 0) do
-      {"Path", "/" <> _ = path} -> %{cookie | path: path}
-      _ -> %{cookie | path: URL.default_path(request_url)}
+      {"Path", "/" <> _ = path} -> {:ok, %{cookie | path: path}}
+      _ -> set_default_path(cookie, URL.default_path(request_url))
     end
   end
+
+  # The default-path isn't part of the cookie string, so :max_cookie_size doesn't limit it.
+  # It's part of the jar's keys, where long paths make every later response slower.
+  @max_default_path_size 1_024
+
+  defp set_default_path(cookie, path) when byte_size(path) <= @max_default_path_size, do: {:ok, %{cookie | path: path}}
+
+  defp set_default_path(_cookie, _path), do: {:error, :cookie_path_exceeds_max_size}
 
   # 8.   If the cookie-attribute-list contains an attribute with an
   #      attribute-name of "Secure", set the cookie's secure-only-flag to

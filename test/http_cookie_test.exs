@@ -80,6 +80,17 @@ defmodule HttpCookieTest do
       end
     end
 
+    test "limits the path taken from the request URL" do
+      path = "/" <> String.duplicate("a", 1_023)
+      assert %{path: ^path} = parse("foo=bar", "https://example.com#{path}/b")
+
+      for opts <- [[], [max_cookie_size: :infinity]] do
+        url = URI.parse("https://example.com#{path}a/b")
+        assert {:error, :cookie_path_exceeds_max_size} = HttpCookie.from_cookie_string("foo=bar", url, opts)
+        assert {:ok, %{path: "/"}} = HttpCookie.from_cookie_string("foo=bar; Path=/", url, opts)
+      end
+    end
+
     test "sets secure_only? flag" do
       assert %{secure_only?: true} = parse("foo=bar; Secure")
       assert %{secure_only?: false} = parse("foo=bar")
