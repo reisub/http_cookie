@@ -1,4 +1,4 @@
-# The publish workflow runs after this one by name
+# The publish workflow waits for this one, by file name
 name: CI
 
 on:
