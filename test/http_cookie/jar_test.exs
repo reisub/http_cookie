@@ -206,6 +206,13 @@ defmodule HttpCookie.JarTest do
               ], _} = Jar.get_matching_cookies(jar, ctx.url)
     end
 
+    test "overwriting an expired cookie doesn't keep its creation time", ctx do
+      headers = [{"set-cookie", "a=old; Max-Age=0"}, {"set-cookie", "b=1"}, {"set-cookie", "a=new"}]
+      jar = Jar.put_cookies_from_headers(ctx.jar, ctx.url, headers)
+
+      assert {:ok, "b=1; a=new", _} = Jar.get_cookie_header_value(jar, ctx.url)
+    end
+
     test "respects default limit for per-domain cookies", ctx do
       # simulates adding cookies one by one from 101 requests
       jar =

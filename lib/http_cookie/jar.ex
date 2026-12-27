@@ -254,7 +254,12 @@ defmodule HttpCookie.Jar do
         # existing cookie is evicted and replaced with the new cookie. A
         # host-only cookie and a domain cookie with the same name and path are
         # stored side by side, and both are sent.
-        put_in(jar, cookie_access_path, %{cookie | creation_time: old_cookie.creation_time})
+        #
+        # Expired cookies count as already evicted, so their creation time isn't kept.
+        creation_time =
+          if HttpCookie.expired?(old_cookie), do: cookie.creation_time, else: old_cookie.creation_time
+
+        put_in(jar, cookie_access_path, %{cookie | creation_time: creation_time})
     end
   end
 
